@@ -196,9 +196,9 @@ export function mountScanningView(container, { t, dataSource, onComplete, onBack
     if (!errorContainerEl) return;
 
     const friendlyMsg =
-      scanContent.error.errorMessages?.[err?.kind] ||
-      err?.message ||
-      scanContent.error.defaultMessage;
+      (err?.message && err.message !== 'Network error occurred' && err.message !== 'Failed to fetch')
+        ? err.message
+        : (scanContent.error.errorMessages?.[err?.kind] || scanContent.error.defaultMessage);
 
     errorContainerEl.style.display = 'block';
     errorContainerEl.innerHTML = `

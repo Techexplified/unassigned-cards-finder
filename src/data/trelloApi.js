@@ -89,7 +89,8 @@ export async function request(path, { method = 'GET', params = {}, body = null, 
   queryParams.set('key', appKey);
   queryParams.set('token', token);
 
-  // Prevent browser caching for GET requests
+  // Prevent browser caching for GET requests via unique query param
+  // (Do NOT add custom Cache-Control request headers or cache: 'no-store', as they trigger CORS preflight OPTIONS which Trello rejects)
   if (method === 'GET') {
     queryParams.set('_', Date.now().toString());
   }
@@ -99,11 +100,6 @@ export async function request(path, { method = 'GET', params = {}, body = null, 
 
   const headers = {};
   let reqBody = undefined;
-
-  if (method === 'GET') {
-    headers['Cache-Control'] = 'no-cache, no-store, must-revalidate';
-    headers['Pragma'] = 'no-cache';
-  }
 
   if (body !== null && body !== undefined) {
     headers['Content-Type'] = 'application/json';
@@ -124,7 +120,6 @@ export async function request(path, { method = 'GET', params = {}, body = null, 
         headers,
         body: reqBody,
         signal: controller.signal,
-        cache: 'no-store',
       });
 
       clearTimeout(timeoutId);
@@ -168,7 +163,19 @@ export async function request(path, { method = 'GET', params = {}, body = null, 
         throw new TrelloApiError('Request timed out', { kind: 'network', originalError: err });
       }
 
-      throw new TrelloApiError(err.message || 'Network error occurred', {
+      // Detect potential CORS or blocked network requests
+      const isFailedToFetch = err.name === 'TypeError' && err.message?.toLowerCase().includes('fetch');
+      const errorMsg = isFailedToFetch
+        ? 'Failed to connect to Trello API. Please check your network connection and ensure your deployment domain is added to Allowed Origins in Trello Developer Portal.'
+        : (err.message || 'Network error occurred');
+
+      console.error('[trelloApi] Network/fetch error details:', {
+        message: err.message,
+        name: err.name,
+        endpoint: normalizedPath,
+      });
+
+      throw new TrelloApiError(errorMsg, {
         kind: 'network',
         originalError: err,
       });
