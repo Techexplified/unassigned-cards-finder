@@ -17,11 +17,9 @@ if (typeof window !== 'undefined' && typeof window.TrelloPowerUp !== 'undefined'
       appName: appConfig.appName,
       appAuthor: appConfig.appAuthor,
     });
-  } catch (err) {
-    console.warn('TrelloPowerUp.iframe() initialization failed; running in standalone mode:', err);
+  } catch {
+    // Standalone fallback
   }
-} else {
-  console.info('TrelloPowerUp not detected; rendering Power-Up in browser preview mode.');
 }
 
 // Global UI State Store
@@ -78,7 +76,6 @@ function initApp() {
 
   const viewContainer = document.getElementById('viewContainer');
   if (!viewContainer) {
-    console.error('View container element (#viewContainer) not found in DOM.');
     return;
   }
 

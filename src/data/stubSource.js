@@ -174,8 +174,8 @@ export async function startScan(t, onProgress = () => {}) {
   const emit = (stage, percent) => {
     try {
       onProgress({ stage, percent });
-    } catch (err) {
-      console.error('Error in onProgress callback:', err);
+    } catch {
+      // Ignore callback errors
     }
   };
 
@@ -252,7 +252,6 @@ export async function assignMembers(t, { cardIds = [], memberId }, onProgress = 
 }
 
 export function openCard(t, cardId) {
-  console.info(`[stubSource.openCard] Opening card ${cardId}`);
   if (t && typeof t.showCard === 'function') {
     t.showCard(cardId);
   }

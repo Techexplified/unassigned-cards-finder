@@ -169,12 +169,6 @@ export async function request(path, { method = 'GET', params = {}, body = null, 
         ? 'Failed to connect to Trello API. Please check your network connection and ensure your deployment domain is added to Allowed Origins in Trello Developer Portal.'
         : (err.message || 'Network error occurred');
 
-      console.error('[trelloApi] Network/fetch error details:', {
-        message: err.message,
-        name: err.name,
-        endpoint: normalizedPath,
-      });
-
       throw new TrelloApiError(errorMsg, {
         kind: 'network',
         originalError: err,

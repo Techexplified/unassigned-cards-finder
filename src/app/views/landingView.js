@@ -182,8 +182,7 @@ export function mountLandingView(container, { t, store, onStartScan }) {
           store.setState({ isAuthorized: true, landingMessage: '' });
           onStartScan();
         })
-        .catch((err) => {
-          console.warn('Authorization rejected or failed:', err);
+        .catch(() => {
           showInlineMessage('Authorization is needed to scan your board. Try again.');
         });
     }

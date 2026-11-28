@@ -20,8 +20,8 @@ export function createStore(initialState = {}) {
         listeners.forEach((listener) => {
           try {
             listener(state);
-          } catch (err) {
-            console.error('State store listener error:', err);
+          } catch {
+            // Suppress listener error in production
           }
         });
       }

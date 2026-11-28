@@ -27,8 +27,4 @@ if (typeof window !== 'undefined' && typeof window.TrelloPowerUp !== 'undefined'
       appAuthor: appConfig.appAuthor,
     }
   );
-} else {
-  console.warn(
-    'TrelloPowerUp library not detected. When loaded outside Trello, the connector script remains idle.'
-  );
 }

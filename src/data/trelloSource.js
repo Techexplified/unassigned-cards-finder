@@ -30,8 +30,8 @@ export async function clearAuthorization(t) {
   if (t && t.getRestApi && typeof t.getRestApi().clearToken === 'function') {
     try {
       await t.getRestApi().clearToken();
-    } catch (err) {
-      console.warn('Failed to clear Trello token:', err);
+    } catch {
+      // Suppress token clear error
     }
   }
 }

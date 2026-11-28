@@ -14,11 +14,9 @@ if (typeof window !== 'undefined' && typeof window.TrelloPowerUp !== 'undefined'
       appName: appConfig.appName,
       appAuthor: appConfig.appAuthor,
     });
-  } catch (err) {
-    console.warn('TrelloPowerUp.iframe() initialization failed; running in standalone mode:', err);
+  } catch {
+    // Standalone fallback
   }
-} else {
-  console.info('TrelloPowerUp not detected; rendering landing screen in browser preview mode.');
 }
 
 // DOM Elements
@@ -186,10 +184,8 @@ async function handleScanClick() {
     //     fullscreen: false,
     //   });
     // }
-    console.info('Scan completed successfully:', result);
   } catch (err) {
     setLoadingState(false);
-    console.error('Scan failed:', err);
     if (statusMessageEl) {
       // Display inline error message without alert/confirm/prompt
       statusMessageEl.textContent =

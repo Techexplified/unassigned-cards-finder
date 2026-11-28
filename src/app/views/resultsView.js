@@ -234,7 +234,6 @@ export function mountResultsView(container, { t, store, onAuthError }) {
         });
       }
     } catch (err) {
-      console.warn('[refreshCards] Failed to refresh cards from Trello:', err);
       if (err?.kind === 'auth' && typeof onAuthError === 'function') {
         onAuthError('Authorization expired. Please reconnect to Trello.');
       }
