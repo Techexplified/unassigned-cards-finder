@@ -700,11 +700,54 @@ body {
 }
 
 .custom-checkbox {
+  appearance: none;
+  -webkit-appearance: none;
+  -moz-appearance: none;
   width: 16px;
   height: 16px;
-  accent-color: var(--primary-start);
+  background-color: #FFFFFF;
+  border: 1.5px solid #C4BAD8;
+  border-radius: 4px;
   cursor: pointer;
   flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  vertical-align: middle;
+  position: relative;
+  outline: none;
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+  transition: all 0.15s ease;
+}
+
+.custom-checkbox:hover {
+  border-color: var(--primary-start);
+  background-color: #FAF8FE;
+}
+
+.custom-checkbox:focus-visible {
+  outline: 2px solid var(--primary-start);
+  outline-offset: 1px;
+}
+
+.custom-checkbox:checked {
+  background-color: var(--primary-start);
+  border-color: var(--primary-start);
+  background-image: url("data:image/svg+xml;charset=UTF-8,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23ffffff' stroke-width='3.5' stroke-linecap='round' stroke-linejoin='round'%3e%3cpolyline points='20 6 9 17 4 12'%3e%3c/polyline%3e%3c/svg%3e");
+  background-repeat: no-repeat;
+  background-position: center;
+  background-size: 11px 11px;
+}
+
+.custom-checkbox:indeterminate {
+  background-color: var(--primary-start);
+  border-color: var(--primary-start);
+  background-image: url("data:image/svg+xml;charset=UTF-8,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23ffffff' stroke-width='3.5' stroke-linecap='round' stroke-linejoin='round'%3e%3cline x1='5' y1='12' x2='19' y2='12'%3e%3c/line%3e%3c/svg%3e");
+  background-repeat: no-repeat;
+  background-position: center;
+  background-size: 11px 11px;
 }
 
 .list-name-label {
@@ -973,6 +1016,41 @@ body {
 .sort-select:focus-visible {
   outline: 2px solid var(--primary-start);
   outline-offset: 2px;
+}
+
+/* Refresh Cards Button */
+.btn-refresh-cards {
+  height: 34px;
+  padding: 0 10px;
+  border: 1px solid var(--border-subtle);
+  border-radius: 8px;
+  background-color: var(--surface-white);
+  color: var(--text-dark);
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  transition: all 0.15s ease;
+  flex-shrink: 0;
+}
+
+.btn-refresh-cards:hover:not(:disabled) {
+  background-color: var(--bg-tint-light);
+  border-color: #D3C7E8;
+  color: var(--primary-start);
+}
+
+.btn-refresh-cards:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+
+.btn-refresh-cards.is-refreshing .refresh-icon {
+  animation: spin 0.8s linear infinite;
+  color: var(--primary-start);
 }
 
 /* Grouped Lists Region (ONLY this region scrolls!) */

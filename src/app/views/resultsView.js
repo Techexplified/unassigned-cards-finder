@@ -135,13 +135,26 @@ export function mountResultsView(container, { t, store, onAuthError }) {
               />
             </div>
 
-            <div class="sort-select-wrapper">
-              <label for="sortSelect" class="sort-label">${resultsContent.copy.sortLabel}</label>
-              <select class="sort-select" id="sortSelect" aria-label="Sort cards by">
-                ${resultsContent.sortOptions
-                  .map((opt) => `<option value="${opt.id}">${opt.label}</option>`)
-                  .join('')}
-              </select>
+            <div class="results-toolbar-right" style="display: flex; align-items: center; gap: 8px;">
+              <div class="sort-select-wrapper">
+                <label for="sortSelect" class="sort-label">${resultsContent.copy.sortLabel}</label>
+                <select class="sort-select" id="sortSelect" aria-label="Sort cards by">
+                  ${resultsContent.sortOptions
+                    .map((opt) => `<option value="${opt.id}">${opt.label}</option>`)
+                    .join('')}
+                </select>
+              </div>
+
+              <button
+                type="button"
+                class="btn-refresh-cards"
+                id="btnRefreshCards"
+                title="Refresh cards from Trello"
+                aria-label="Refresh cards"
+              >
+                <span class="refresh-icon" aria-hidden="true">${icons.refresh}</span>
+                <span class="refresh-text">Refresh</span>
+              </button>
             </div>
           </div>
         </div>
@@ -174,11 +187,79 @@ export function mountResultsView(container, { t, store, onAuthError }) {
   const resultsTitle = container.querySelector('#resultsTitle');
   const resultsSubtext = container.querySelector('#resultsSubtext');
   const btnAssignMembers = container.querySelector('#btnAssignMembers');
+  const btnRefreshCards = container.querySelector('#btnRefreshCards');
   const searchInput = container.querySelector('#searchInput');
   const sortSelect = container.querySelector('#sortSelect');
   const resultsCardsContainer = container.querySelector('#resultsCardsContainer');
   const resultsNoticesArea = container.querySelector('#resultsNoticesArea');
   const assignDialogHost = container.querySelector('#assignDialogHost');
+
+  // Refresh Cards Handler
+  let isRefreshing = false;
+
+  async function refreshCards(options = {}) {
+    if (isRefreshing) return;
+    isRefreshing = true;
+    updateRefreshUI(true);
+
+    try {
+      const freshScanResult = await dataSource.startScan(t, () => {});
+      if (freshScanResult && Array.isArray(freshScanResult.cards)) {
+        const currentState = store.getState();
+        const currentSelected = currentState.selectedCardIds || new Set();
+        const freshCardMap = new Map(freshScanResult.cards.map((c) => [c.id, c]));
+
+        // Keep selections only for cards that remain truly unassigned
+        const validSelected = new Set();
+        currentSelected.forEach((id) => {
+          const card = freshCardMap.get(id);
+          if (card && (!card.idMembers || card.idMembers.length === 0)) {
+            validSelected.add(id);
+          }
+        });
+
+        // Retain or refresh selectedListIds
+        const nextListIds = new Set(
+          currentState.selectedListIds && currentState.selectedListIds.size > 0
+            ? currentState.selectedListIds
+            : (freshScanResult.lists || []).map((l) => l.id)
+        );
+
+        store.setState({
+          scanResult: freshScanResult,
+          selectedCardIds: validSelected,
+          selectedListIds: nextListIds,
+          ...(options.viewMode ? { resultsViewMode: options.viewMode } : {}),
+          ...(options.recentlyAssignedIds ? { recentlyAssignedIds: options.recentlyAssignedIds } : {}),
+        });
+      }
+    } catch (err) {
+      console.warn('[refreshCards] Failed to refresh cards from Trello:', err);
+      if (err?.kind === 'auth' && typeof onAuthError === 'function') {
+        onAuthError('Authorization expired. Please reconnect to Trello.');
+      }
+    } finally {
+      isRefreshing = false;
+      updateRefreshUI(false);
+    }
+  }
+
+  function updateRefreshUI(spinning) {
+    if (!btnRefreshCards) return;
+    if (spinning) {
+      btnRefreshCards.classList.add('is-refreshing');
+      btnRefreshCards.disabled = true;
+      btnRefreshCards.setAttribute('aria-busy', 'true');
+    } else {
+      btnRefreshCards.classList.remove('is-refreshing');
+      btnRefreshCards.disabled = false;
+      btnRefreshCards.removeAttribute('aria-busy');
+    }
+  }
+
+  btnRefreshCards?.addEventListener('click', () => {
+    refreshCards();
+  });
 
   // Member lookup map
   function getMemberMap() {
@@ -194,14 +275,15 @@ export function mountResultsView(container, { t, store, onAuthError }) {
     t,
     store,
     triggerButton: btnAssignMembers,
-    onSuccess: ({ succeededCardIds, member, action }) => {
-      // 1. Immutable update of scanResult in memory
+    onSuccess: ({ succeededCardIds = [], member, action }) => {
+      // 1. Immediate optimistic update of scanResult in memory
       const currentState = store.getState();
+      const memberId = member?.id;
       const nextCards = (currentState.scanResult?.cards || []).map((card) => {
         if (succeededCardIds.includes(card.id)) {
-          const nextMembers = card.idMembers.includes(member.id)
-            ? card.idMembers
-            : [...card.idMembers, member.id];
+          const nextMembers = memberId
+            ? (card.idMembers.includes(memberId) ? card.idMembers : [...card.idMembers, memberId])
+            : card.idMembers;
           return { ...card, idMembers: nextMembers };
         }
         return card;
@@ -216,23 +298,25 @@ export function mountResultsView(container, { t, store, onAuthError }) {
       const nextSelectedCardIds = new Set(currentState.selectedCardIds);
       succeededCardIds.forEach((id) => nextSelectedCardIds.delete(id));
 
-      if (action === 'view') {
-        store.setState({
-          scanResult: nextScanResult,
-          selectedCardIds: nextSelectedCardIds,
-          resultsViewMode: 'all',
-          recentlyAssignedIds: new Set(succeededCardIds),
-        });
-      } else {
-        // action === 'more'
-        store.setState({
-          scanResult: nextScanResult,
-          selectedCardIds: new Set(),
-          resultsViewMode: 'unassigned',
-          recentlyAssignedIds: new Set(),
-        });
+      const targetViewMode = action === 'view' ? 'all' : 'unassigned';
+      const recentIds = action === 'view' ? new Set(succeededCardIds) : new Set();
+
+      store.setState({
+        scanResult: nextScanResult,
+        selectedCardIds: nextSelectedCardIds,
+        resultsViewMode: targetViewMode,
+        recentlyAssignedIds: recentIds,
+      });
+
+      if (action !== 'view') {
         resultsCardsContainer?.focus();
       }
+
+      // 3. Automatically fetch the live unassigned cards from Trello REST API to guarantee real sync
+      refreshCards({
+        viewMode: targetViewMode,
+        recentlyAssignedIds: recentIds,
+      });
     },
     onAuthError,
   });

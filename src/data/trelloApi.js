@@ -89,11 +89,21 @@ export async function request(path, { method = 'GET', params = {}, body = null, 
   queryParams.set('key', appKey);
   queryParams.set('token', token);
 
+  // Prevent browser caching for GET requests
+  if (method === 'GET') {
+    queryParams.set('_', Date.now().toString());
+  }
+
   const normalizedPath = path.startsWith('/') ? path : `/${path}`;
   const fullUrl = `${appConfig.API_BASE}${normalizedPath}?${queryParams.toString()}`;
 
   const headers = {};
   let reqBody = undefined;
+
+  if (method === 'GET') {
+    headers['Cache-Control'] = 'no-cache, no-store, must-revalidate';
+    headers['Pragma'] = 'no-cache';
+  }
 
   if (body !== null && body !== undefined) {
     headers['Content-Type'] = 'application/json';
@@ -114,6 +124,7 @@ export async function request(path, { method = 'GET', params = {}, body = null, 
         headers,
         body: reqBody,
         signal: controller.signal,
+        cache: 'no-store',
       });
 
       clearTimeout(timeoutId);

@@ -533,24 +533,26 @@ export function createAssignDialog({
       nameEl.textContent = selectedMember.fullName;
     }
 
+    const memberToPass = selectedMember;
+
     panel.querySelector('#btnDialogX')?.addEventListener('click', () => {
       closeDialog();
       if (typeof onSuccess === 'function') {
-        onSuccess({ succeededCardIds: succeededIds, member: selectedMember, action: 'more' });
+        onSuccess({ succeededCardIds: succeededIds, member: memberToPass, action: 'more' });
       }
     });
 
     panel.querySelector('#btnAssignMore')?.addEventListener('click', () => {
       closeDialog();
       if (typeof onSuccess === 'function') {
-        onSuccess({ succeededCardIds: succeededIds, member: selectedMember, action: 'more' });
+        onSuccess({ succeededCardIds: succeededIds, member: memberToPass, action: 'more' });
       }
     });
 
     panel.querySelector('#btnViewUpdated')?.addEventListener('click', () => {
       closeDialog();
       if (typeof onSuccess === 'function') {
-        onSuccess({ succeededCardIds: succeededIds, member: selectedMember, action: 'view' });
+        onSuccess({ succeededCardIds: succeededIds, member: memberToPass, action: 'view' });
       }
     });
   }
@@ -608,17 +610,19 @@ export function createAssignDialog({
       });
     }
 
+    const memberToPass = selectedMember;
+
     panel.querySelector('#btnDialogX')?.addEventListener('click', () => {
       closeDialog();
       if (succeededIds.length > 0 && typeof onSuccess === 'function') {
-        onSuccess({ succeededCardIds: succeededIds, member: selectedMember, action: 'more' });
+        onSuccess({ succeededCardIds: succeededIds, member: memberToPass, action: 'more' });
       }
     });
 
     panel.querySelector('#btnClosePartial')?.addEventListener('click', () => {
       closeDialog();
       if (succeededIds.length > 0 && typeof onSuccess === 'function') {
-        onSuccess({ succeededCardIds: succeededIds, member: selectedMember, action: 'more' });
+        onSuccess({ succeededCardIds: succeededIds, member: memberToPass, action: 'more' });
       }
     });
 
@@ -684,7 +688,13 @@ export function createAssignDialog({
   window.addEventListener('keydown', (e) => {
     if (overlay.style.display !== 'none' && e.key === 'Escape') {
       if (dialogState === 'pick' || dialogState === 'success' || dialogState === 'partial' || dialogState === 'error') {
+        const wasSuccess = dialogState === 'success' || (dialogState === 'partial' && assignmentResults?.some((r) => r.ok));
+        const succeededIds = (assignmentResults || []).filter((r) => r.ok).map((r) => r.cardId);
+        const memberToPass = selectedMember;
         closeDialog();
+        if (wasSuccess && succeededIds.length > 0 && typeof onSuccess === 'function') {
+          onSuccess({ succeededCardIds: succeededIds, member: memberToPass, action: 'more' });
+        }
       }
     }
   });

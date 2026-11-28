@@ -149,6 +149,15 @@ function createStubDataset(stubMode) {
   };
 }
 
+let cachedStubDataset = null;
+
+function getStubDataset(stubMode) {
+  if (!cachedStubDataset || stubMode === 'empty') {
+    cachedStubDataset = createStubDataset(stubMode);
+  }
+  return JSON.parse(JSON.stringify(cachedStubDataset));
+}
+
 /**
  * Initiates board scanning for cards without assigned members using stub data.
  */
@@ -193,7 +202,7 @@ export async function startScan(t, onProgress = () => {}) {
   await new Promise((r) => setTimeout(r, 300 * speedFactor));
   emit('analyze', 100);
 
-  return createStubDataset(stubMode);
+  return getStubDataset(stubMode);
 }
 
 /**
@@ -226,6 +235,14 @@ export async function assignMembers(t, { cardIds = [], memberId }, onProgress = 
         cardId,
         ok: true,
       });
+
+      // Update in-memory cached stub dataset so re-scans reflect the assignment
+      if (cachedStubDataset && Array.isArray(cachedStubDataset.cards)) {
+        const found = cachedStubDataset.cards.find((c) => c.id === cardId);
+        if (found && !found.idMembers.includes(memberId)) {
+          found.idMembers.push(memberId);
+        }
+      }
     }
 
     onProgress({ done: i + 1, total });
