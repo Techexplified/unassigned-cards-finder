@@ -1,5 +1,6 @@
 import { scanContent } from '../../config/scanContent.js';
-import { icons } from '../../ui/icons.js';
+import { clear, createBottomWave, el } from '../../ui/dom.js';
+import { createIcon } from '../../ui/icons.js';
 
 /**
  * Mounts the scanning/progress screen view into the given container.
@@ -17,119 +18,123 @@ import { icons } from '../../ui/icons.js';
 export function mountScanningView(container, { t, dataSource, onComplete, onBack, onAuthError }) {
   let isCancelled = false;
 
-  container.innerHTML = `
-    <div class="scanning-view">
-      <!-- Centered Scanning Illustration -->
-      <div class="scanning-illustration-wrapper">
-        <img
-          id="scanningIllustration"
-          src="./assets/scanning-illustration.png"
-          alt="Illustration of scanning cards"
-          class="scanning-illustration"
-        />
-        <div
-          id="scanningFallback"
-          class="illustration-fallback"
-          role="img"
-          aria-label="Scanning illustration placeholder"
-          style="display: none;"
-        >
-          <span class="fallback-title">Scanning Illustration</span>
-          <span class="fallback-desc">public/assets/scanning-illustration.png</span>
-        </div>
-      </div>
+  clear(container);
 
-      <!-- Heading & Subtext -->
-      <h1 class="scanning-heading" id="scanningHeading"></h1>
-      <p class="scanning-subtext" id="scanningSubtext"></p>
+  // Centered Scanning Illustration
+  const imgEl = el('img', {
+    class: 'scanning-illustration',
+    attrs: {
+      id: 'scanningIllustration',
+      src: './assets/scanning-illustration.png',
+      alt: 'Illustration of scanning cards',
+    },
+  });
 
-      <!-- Main Progress & Steps Region -->
-      <div id="scanningMainContent" style="width: 100%; display: flex; flex-direction: column; align-items: center;">
-        <!-- Progress Bar -->
-        <div class="progress-container">
-          <div
-            class="progress-track"
-            role="progressbar"
-            aria-valuenow="0"
-            aria-valuemin="0"
-            aria-valuemax="100"
-            id="progressBarTrack"
-          >
-            <div class="progress-fill" id="progressFill" style="width: 0%;"></div>
-          </div>
-          <span class="progress-percent" id="progressPercent" aria-hidden="true">0%</span>
-        </div>
+  const fallbackEl = el(
+    'div',
+    {
+      class: 'illustration-fallback',
+      attrs: {
+        id: 'scanningFallback',
+        role: 'img',
+        'aria-label': 'Scanning illustration placeholder',
+      },
+      style: 'display: none;',
+    },
+    [
+      el('span', { class: 'fallback-title', text: 'Scanning Illustration' }),
+      el('span', { class: 'fallback-desc', text: 'public/assets/scanning-illustration.png' }),
+    ]
+  );
 
-        <!-- 3-Step rounded row container -->
-        <div class="scan-steps-card" id="scanStepsCard" role="list"></div>
+  const illustrationWrapper = el('div', { class: 'scanning-illustration-wrapper' }, [imgEl, fallbackEl]);
 
-        <!-- Polite aria-live status for screen readers -->
-        <div
-          id="scanLiveRegion"
-          class="sr-only"
-          role="status"
-          aria-live="polite"
-          style="position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0,0,0,0);"
-        >
-          Connecting to board... 0%
-        </div>
-      </div>
+  // Heading & Subtext
+  const headingEl = el('h1', { class: 'scanning-heading', attrs: { id: 'scanningHeading' }, text: scanContent.title });
+  const subtextEl = el('p', { class: 'scanning-subtext', attrs: { id: 'scanningSubtext' }, text: scanContent.subtitle });
 
-      <!-- Error State Container (hidden by default) -->
-      <div id="scanningErrorContainer" style="display: none;"></div>
-    </div>
+  // Progress Bar
+  const fillEl = el('div', { class: 'progress-fill', attrs: { id: 'progressFill' }, style: { width: '0%' } });
+  const trackEl = el(
+    'div',
+    {
+      class: 'progress-track',
+      attrs: {
+        role: 'progressbar',
+        'aria-valuenow': '0',
+        'aria-valuemin': '0',
+        'aria-valuemax': '100',
+        id: 'progressBarTrack',
+      },
+    },
+    [fillEl]
+  );
+  const percentEl = el('span', { class: 'progress-percent', attrs: { id: 'progressPercent', 'aria-hidden': 'true' }, text: '0%' });
 
-    <!-- Decorative bottom wave -->
-    <div class="wave-container" aria-hidden="true">
-      <svg class="bottom-wave" viewBox="0 0 1440 120" preserveAspectRatio="none" focusable="false">
-        <path
-          fill="#EDE5FA"
-          fill-opacity="0.7"
-          d="M0,64L60,69.3C120,75,240,85,360,74.7C480,64,600,32,720,26.7C840,21,960,43,1080,53.3C1200,64,1320,64,1380,64L1440,64L1440,120L1380,120C1320,120,1200,120,1080,120C960,120,840,120,720,120C600,120,480,120,360,120C240,120,120,120,60,120L0,120Z"
-        ></path>
-      </svg>
-    </div>
-  `;
+  const progressContainer = el('div', { class: 'progress-container' }, [trackEl, percentEl]);
 
-  // Set headings safely via textContent
-  const headingEl = container.querySelector('#scanningHeading');
-  if (headingEl) headingEl.textContent = scanContent.title;
+  // 3-Step rounded row container
+  const stepsCard = el('div', { class: 'scan-steps-card', attrs: { id: 'scanStepsCard', role: 'list' } });
 
-  const subtextEl = container.querySelector('#scanningSubtext');
-  if (subtextEl) subtextEl.textContent = scanContent.subtitle;
+  // Polite aria-live status for screen readers
+  const liveEl = el('div', {
+    class: 'sr-only',
+    attrs: {
+      id: 'scanLiveRegion',
+      role: 'status',
+      'aria-live': 'polite',
+    },
+    style: 'position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0,0,0,0);',
+    text: 'Connecting to board... 0%',
+  });
+
+  const mainContentEl = el(
+    'div',
+    {
+      attrs: { id: 'scanningMainContent' },
+      style: 'width: 100%; display: flex; flex-direction: column; align-items: center;',
+    },
+    [progressContainer, stepsCard, liveEl]
+  );
+
+  // Error State Container (hidden by default)
+  const errorContainerEl = el('div', { attrs: { id: 'scanningErrorContainer' }, style: 'display: none;' });
+
+  const scanningView = el('div', { class: 'scanning-view' }, [
+    illustrationWrapper,
+    headingEl,
+    subtextEl,
+    mainContentEl,
+    errorContainerEl,
+  ]);
+
+  const waveContainer = createBottomWave();
+
+  container.appendChild(scanningView);
+  container.appendChild(waveContainer);
 
   // Illustration fallback handling
-  const imgEl = container.querySelector('#scanningIllustration');
-  const fallbackEl = container.querySelector('#scanningFallback');
   const showFallback = () => {
-    if (imgEl) imgEl.style.display = 'none';
-    if (fallbackEl) fallbackEl.style.display = 'flex';
+    imgEl.style.display = 'none';
+    fallbackEl.style.display = 'flex';
   };
-  imgEl?.addEventListener('error', showFallback);
-  if (imgEl?.complete && imgEl.naturalWidth === 0) {
+  imgEl.addEventListener('error', showFallback);
+  if (imgEl.complete && imgEl.naturalWidth === 0) {
     showFallback();
   }
 
   // Render 3-step row
-  const stepsCard = container.querySelector('#scanStepsCard');
   function renderSteps(currentStage, isFinished) {
-    if (!stepsCard) return;
-    stepsCard.textContent = '';
+    clear(stepsCard);
 
     const stages = ['connect', 'scan', 'analyze'];
     const currentIdx = isFinished ? 3 : stages.indexOf(currentStage);
 
     scanContent.steps.forEach((step, idx) => {
       if (idx > 0) {
-        const divider = document.createElement('div');
-        divider.className = 'step-divider';
-        divider.setAttribute('aria-hidden', 'true');
+        const divider = el('div', { class: 'step-divider', attrs: { 'aria-hidden': 'true' } });
         stepsCard.appendChild(divider);
       }
-
-      const item = document.createElement('div');
-      item.className = 'step-item';
-      item.setAttribute('role', 'listitem');
 
       let stateClass = 'is-pending';
       if (idx < currentIdx) {
@@ -137,48 +142,31 @@ export function mountScanningView(container, { t, dataSource, onComplete, onBack
       } else if (idx === currentIdx) {
         stateClass = 'is-active';
       }
-      item.classList.add(stateClass);
 
-      const badge = document.createElement('div');
-      badge.className = 'step-badge';
-      badge.setAttribute('aria-hidden', 'true');
-
-      if (stateClass === 'is-done' && icons.check) {
-        badge.innerHTML = icons.check;
+      const badge = el('div', { class: 'step-badge', attrs: { 'aria-hidden': 'true' } });
+      if (stateClass === 'is-done') {
+        badge.appendChild(createIcon('check'));
       }
 
-      const label = document.createElement('span');
-      label.className = 'step-label';
-      label.textContent = step.label;
+      const label = el('span', { class: 'step-label', text: step.label });
 
-      item.appendChild(badge);
-      item.appendChild(label);
+      const item = el('div', { class: ['step-item', stateClass], attrs: { role: 'listitem' } }, [badge, label]);
       stepsCard.appendChild(item);
     });
   }
-
-  // Elements
-  const trackEl = container.querySelector('#progressBarTrack');
-  const fillEl = container.querySelector('#progressFill');
-  const percentEl = container.querySelector('#progressPercent');
-  const liveEl = container.querySelector('#scanLiveRegion');
-  const mainContentEl = container.querySelector('#scanningMainContent');
-  const errorContainerEl = container.querySelector('#scanningErrorContainer');
 
   function updateProgress({ stage, percent }) {
     if (isCancelled) return;
     const clamped = Math.min(100, Math.max(0, Math.round(percent)));
 
-    if (trackEl) trackEl.setAttribute('aria-valuenow', clamped.toString());
-    if (fillEl) fillEl.style.width = `${clamped}%`;
-    if (percentEl) percentEl.textContent = `${clamped}%`;
+    trackEl.setAttribute('aria-valuenow', clamped.toString());
+    fillEl.style.width = `${clamped}%`;
+    percentEl.textContent = `${clamped}%`;
 
     const isComplete = clamped >= 100;
     renderSteps(stage, isComplete);
 
-    if (liveEl) {
-      liveEl.textContent = `${stage}: ${clamped}%`;
-    }
+    liveEl.textContent = `${stage}: ${clamped}%`;
   }
 
   function showError(err) {
@@ -192,39 +180,56 @@ export function mountScanningView(container, { t, dataSource, onComplete, onBack
       return;
     }
 
-    if (mainContentEl) mainContentEl.style.display = 'none';
-    if (!errorContainerEl) return;
+    mainContentEl.style.display = 'none';
 
     const friendlyMsg =
-      (err?.message && err.message !== 'Network error occurred' && err.message !== 'Failed to fetch')
+      err?.message && err.message !== 'Network error occurred' && err.message !== 'Failed to fetch'
         ? err.message
-        : (scanContent.error.errorMessages?.[err?.kind] || scanContent.error.defaultMessage);
+        : scanContent.error.errorMessages?.[err?.kind] || scanContent.error.defaultMessage;
 
+    clear(errorContainerEl);
+
+    const retryBtn = el(
+      'button',
+      {
+        class: 'btn-retry',
+        attrs: { type: 'button', id: 'btnRetryScan' },
+        text: scanContent.error.retryLabel,
+        on: {
+          click: () => {
+            errorContainerEl.style.display = 'none';
+            mainContentEl.style.display = 'flex';
+            executeScan();
+          },
+        },
+      }
+    );
+
+    const backBtn = el(
+      'button',
+      {
+        class: 'btn-back-landing',
+        attrs: { type: 'button', id: 'btnBackScan' },
+        text: scanContent.error.backLabel,
+        on: {
+          click: () => {
+            if (typeof onBack === 'function') onBack();
+          },
+        },
+      }
+    );
+
+    const errorCard = el(
+      'div',
+      { class: 'scan-error-card', attrs: { role: 'alert' } },
+      [
+        el('p', { class: 'scan-error-text', attrs: { id: 'scanErrorMessage' }, text: friendlyMsg }),
+        el('div', { class: 'scan-error-actions' }, [retryBtn, backBtn]),
+      ]
+    );
+
+    errorContainerEl.appendChild(errorCard);
     errorContainerEl.style.display = 'block';
-    errorContainerEl.innerHTML = `
-      <div class="scan-error-card" role="alert">
-        <p class="scan-error-text" id="scanErrorMessage"></p>
-        <div class="scan-error-actions">
-          <button type="button" class="btn-retry" id="btnRetryScan">${scanContent.error.retryLabel}</button>
-          <button type="button" class="btn-back-landing" id="btnBackScan">${scanContent.error.backLabel}</button>
-        </div>
-      </div>
-    `;
-
-    const msgEl = errorContainerEl.querySelector('#scanErrorMessage');
-    if (msgEl) {
-      msgEl.textContent = friendlyMsg;
-    }
-
-    errorContainerEl.querySelector('#btnRetryScan')?.addEventListener('click', () => {
-      errorContainerEl.style.display = 'none';
-      if (mainContentEl) mainContentEl.style.display = 'flex';
-      executeScan();
-    });
-
-    errorContainerEl.querySelector('#btnBackScan')?.addEventListener('click', () => {
-      if (typeof onBack === 'function') onBack();
-    });
   }
 
   async function executeScan() {
@@ -253,7 +258,7 @@ export function mountScanningView(container, { t, dataSource, onComplete, onBack
   return {
     destroy() {
       isCancelled = true;
-      imgEl?.removeEventListener('error', showFallback);
+      imgEl.removeEventListener('error', showFallback);
     },
   };
 }

@@ -42,6 +42,11 @@ A Trello Power-Up that scans boards to find cards with no assigned members and h
    - **Allowed Origins**: Add your deployed Vercel origin (strictly without a trailing slash, e.g. `https://your-powerup.vercel.app`) to the **Allowed Origins** list in the Power-Up admin portal.
    - *Troubleshooting:* An **"Invalid return_url"** error indicates that the origin requesting authorization does not match the Allowed Origins configured in the Power-Up portal.
 
+3. **Preview Deployments & Stubs**:
+   - For standalone preview deployments or local UI testing without live Trello API access, set `VITE_ENABLE_STUBS=true` in `.env` or deployment environment settings.
+   - When enabled, stub test modes can be activated via query parameters (e.g. `?stub=xss`, `?stub=empty`, `?stub=error`, `?stub=assignfail`).
+   - Production builds should have `VITE_ENABLE_STUBS=false` (or unset) to ensure the live Trello REST API source is always used.
+
 ---
 
 ## Data and Privacy

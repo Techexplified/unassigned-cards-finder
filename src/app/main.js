@@ -1,6 +1,6 @@
 import { appConfig } from '../config/appConfig.js';
 import * as dataSource from '../data/dataSource.js';
-import { icons } from '../ui/icons.js';
+import { createIcon } from '../ui/icons.js';
 import { createStore } from './state.js';
 import { mountLandingView } from './views/landingView.js';
 import { mountResultsView } from './views/resultsView.js';
@@ -70,8 +70,8 @@ async function handleAuthError(message = 'Please reconnect to Trello.') {
 // App coordinator
 function initApp() {
   const headerIcon = document.getElementById('headerIcon');
-  if (headerIcon && icons.people) {
-    headerIcon.innerHTML = icons.people;
+  if (headerIcon) {
+    headerIcon.replaceChildren(createIcon('people'));
   }
 
   const viewContainer = document.getElementById('viewContainer');

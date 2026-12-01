@@ -1,7 +1,7 @@
 import { appConfig } from '../config/appConfig.js';
 import { landingContent } from '../config/landingContent.js';
 import { startScan } from '../data/dataSource.js';
-import { icons } from '../ui/icons.js';
+import { createIcon } from '../ui/icons.js';
 
 /* global TrelloPowerUp */
 
@@ -38,8 +38,8 @@ const illustrationFallbackEl = document.getElementById('illustrationFallback');
  * innerHTML is strictly restricted to static icon strings from icons.js.
  */
 function renderHeader() {
-  if (headerIconEl && icons.people) {
-    headerIconEl.innerHTML = icons.people;
+  if (headerIconEl) {
+    headerIconEl.replaceChildren(createIcon('people'));
   }
 }
 
@@ -69,13 +69,11 @@ function renderFeatures(features) {
     li.className = 'feature-item';
     li.dataset.featureId = feature.id;
 
-    // Icon tile (innerHTML allowed strictly for static known SVG string)
+    // Icon tile
     const iconTile = document.createElement('div');
     iconTile.className = 'feature-icon-tile';
     iconTile.setAttribute('aria-hidden', 'true');
-    if (icons[feature.icon]) {
-      iconTile.innerHTML = icons[feature.icon];
-    }
+    iconTile.appendChild(createIcon(feature.icon));
 
     // Text container
     const infoContainer = document.createElement('div');
@@ -106,11 +104,11 @@ function renderFeatures(features) {
 function renderCta(ctaConfig) {
   if (!btnScan) return;
 
-  if (btnIconStart && icons.search) {
-    btnIconStart.innerHTML = icons.search;
+  if (btnIconStart) {
+    btnIconStart.replaceChildren(createIcon('search'));
   }
-  if (btnIconEnd && icons.arrowRight) {
-    btnIconEnd.innerHTML = icons.arrowRight;
+  if (btnIconEnd) {
+    btnIconEnd.replaceChildren(createIcon('arrowRight'));
   }
   if (btnLabel) {
     btnLabel.textContent = ctaConfig.label || 'Scan Board';

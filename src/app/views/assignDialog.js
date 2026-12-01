@@ -1,6 +1,7 @@
 import { assignContent, getAvatarColor } from '../../config/assignContent.js';
 import * as dataSource from '../../data/dataSource.js';
-import { icons } from '../../ui/icons.js';
+import { clear, el } from '../../ui/dom.js';
+import { createIcon } from '../../ui/icons.js';
 
 /**
  * Creates and manages the Assign Members Dialog state machine:
@@ -34,15 +35,17 @@ export function createAssignDialog({
   let failedCardIds = [];
 
   // Dialog Overlay & Panel
-  const overlay = document.createElement('div');
-  overlay.className = 'assign-dialog-overlay';
-  overlay.setAttribute('role', 'dialog');
-  overlay.setAttribute('aria-modal', 'true');
-  overlay.setAttribute('aria-labelledby', 'assignDialogTitle');
-  overlay.style.display = 'none';
+  const overlay = el('div', {
+    class: 'assign-dialog-overlay',
+    attrs: {
+      role: 'dialog',
+      'aria-modal': 'true',
+      'aria-labelledby': 'assignDialogTitle',
+    },
+    style: 'display: none;',
+  });
 
-  const panel = document.createElement('div');
-  panel.className = 'assign-dialog-panel';
+  const panel = el('div', { class: 'assign-dialog-panel' });
   overlay.appendChild(panel);
   container.appendChild(overlay);
 
@@ -192,177 +195,226 @@ export function createAssignDialog({
     const filteredMembers = getFilteredMembers();
     const listBreakdown = computeListBreakdown(selectedCards);
 
-    panel.innerHTML = `
-      <div class="assign-dialog-header">
-        <div class="assign-dialog-title-row">
-          <span class="assign-dialog-icon" aria-hidden="true">${icons.userPlus}</span>
-          <h2 class="assign-dialog-title" id="assignDialogTitle">${assignContent.copy.pick.title}</h2>
-        </div>
-        <button type="button" class="btn-dialog-x" id="btnDialogX" aria-label="Close dialog">
-          ${icons.close}
-        </button>
-      </div>
+    clear(panel);
 
-      <p class="assign-dialog-subtext">
-        ${assignContent.copy.pick.subtext.replace('{count}', count.toString()).replace('{s}', count === 1 ? '' : 's')}
-      </p>
+    // Header
+    const btnX = el('button', {
+      class: 'btn-dialog-x',
+      attrs: { type: 'button', id: 'btnDialogX', 'aria-label': 'Close dialog' },
+    }, [createIcon('close')]);
 
-      <div class="assign-combobox-section">
-        <label for="memberComboboxInput" class="assign-combobox-label">${assignContent.copy.pick.labelAssignTo}</label>
-        <div class="assign-combobox-wrapper" id="comboboxWrapper">
-          <div class="combobox-input-box" id="comboboxInputBox" tabindex="0" role="combobox" aria-expanded="${isComboboxOpen}" aria-haspopup="listbox" aria-controls="memberListbox">
-            <span class="combobox-left-icon" aria-hidden="true">${icons.user}</span>
-            <div class="combobox-selected-view" id="comboboxSelectedView" style="${selectedMember ? 'display: flex;' : 'display: none;'}">
-              <span class="member-avatar-circle" id="selectedMemberAvatar"></span>
-              <span class="selected-member-name" id="selectedMemberName"></span>
-              <button type="button" class="btn-clear-member" id="btnClearMember" aria-label="Clear selected member">&times;</button>
-            </div>
-            <input
-              type="text"
-              class="combobox-search-input"
-              id="memberComboboxInput"
-              placeholder="${assignContent.copy.pick.searchPlaceholder}"
-              value="${memberSearchQuery}"
-              autocomplete="off"
-              style="${selectedMember ? 'display: none;' : 'display: block;'}"
-              aria-autocomplete="list"
-            />
-            <span class="combobox-chevron" aria-hidden="true">${icons.chevronDown}</span>
-          </div>
+    const header = el('div', { class: 'assign-dialog-header' }, [
+      el('div', { class: 'assign-dialog-title-row' }, [
+        el('span', { class: 'assign-dialog-icon', attrs: { 'aria-hidden': 'true' } }, [createIcon('userPlus')]),
+        el('h2', { class: 'assign-dialog-title', attrs: { id: 'assignDialogTitle' }, text: assignContent.copy.pick.title }),
+      ]),
+      btnX,
+    ]);
 
-          <div
-            class="combobox-dropdown"
-            id="memberListbox"
-            role="listbox"
-            style="${isComboboxOpen ? 'display: block;' : 'display: none;'}"
-            aria-label="Assignable board members"
-          >
-            <!-- Member options populated via JS -->
-          </div>
-        </div>
-      </div>
+    // Subtext
+    const subtext = el('p', {
+      class: 'assign-dialog-subtext',
+      text: assignContent.copy.pick.subtext
+        .replace('{count}', count.toString())
+        .replace('{s}', count === 1 ? '' : 's'),
+    });
 
-      <div class="assign-summary-box">
-        <div class="summary-box-icon" aria-hidden="true">${icons.layers}</div>
-        <div class="summary-box-text">
-          <div class="summary-count-line">
-            ${assignContent.copy.pick.summaryCardsSelected.replace('{count}', count.toString()).replace('{s}', count === 1 ? '' : 's')}
-          </div>
-          <div class="summary-lists-line">
-            ${assignContent.copy.pick.summaryCardsFrom.replace('{lists}', listBreakdown || 'None')}
-          </div>
-        </div>
-      </div>
+    // Combobox elements
+    const selectedAvatar = el('span', { class: 'member-avatar-circle', attrs: { id: 'selectedMemberAvatar' } });
+    const selectedName = el('span', { class: 'selected-member-name', attrs: { id: 'selectedMemberName' } });
+    const btnClearMember = el('button', {
+      class: 'btn-clear-member',
+      attrs: { type: 'button', id: 'btnClearMember', 'aria-label': 'Clear selected member' },
+      text: '×',
+    });
 
-      <div class="assign-dialog-footer">
-        <button type="button" class="btn-dialog-cancel" id="btnCancelPick">${assignContent.copy.pick.btnCancel}</button>
-        <button
-          type="button"
-          class="btn-dialog-primary"
-          id="btnSubmitAssign"
-          ${!selectedMember ? 'disabled' : ''}
-        >
-          ${assignContent.copy.pick.btnAssign.replace('{count}', count.toString()).replace('{s}', count === 1 ? '' : 's')}
-        </button>
-      </div>
-    `;
+    const selectedView = el('div', {
+      class: 'combobox-selected-view',
+      attrs: { id: 'comboboxSelectedView' },
+      style: selectedMember ? 'display: flex;' : 'display: none;',
+    }, [selectedAvatar, selectedName, btnClearMember]);
 
-    // Elements
-    const btnX = panel.querySelector('#btnDialogX');
-    const btnCancel = panel.querySelector('#btnCancelPick');
-    const btnSubmit = panel.querySelector('#btnSubmitAssign');
-    const comboboxInput = panel.querySelector('#memberComboboxInput');
-    const comboboxInputBox = panel.querySelector('#comboboxInputBox');
-    const dropdown = panel.querySelector('#memberListbox');
-    const btnClearMember = panel.querySelector('#btnClearMember');
-    const selectedAvatar = panel.querySelector('#selectedMemberAvatar');
-    const selectedName = panel.querySelector('#selectedMemberName');
+    const comboboxInput = el('input', {
+      class: 'combobox-search-input',
+      attrs: {
+        type: 'text',
+        id: 'memberComboboxInput',
+        placeholder: assignContent.copy.pick.searchPlaceholder,
+        value: memberSearchQuery,
+        autocomplete: 'off',
+        'aria-autocomplete': 'list',
+      },
+      style: selectedMember ? 'display: none;' : 'display: block;',
+    });
 
+    const comboboxInputBox = el('div', {
+      class: 'combobox-input-box',
+      attrs: {
+        id: 'comboboxInputBox',
+        tabindex: '0',
+        role: 'combobox',
+        'aria-expanded': isComboboxOpen.toString(),
+        'aria-haspopup': 'listbox',
+        'aria-controls': 'memberListbox',
+      },
+    }, [
+      el('span', { class: 'combobox-left-icon', attrs: { 'aria-hidden': 'true' } }, [createIcon('user')]),
+      selectedView,
+      comboboxInput,
+      el('span', { class: 'combobox-chevron', attrs: { 'aria-hidden': 'true' } }, [createIcon('chevronDown')]),
+    ]);
+
+    const dropdown = el('div', {
+      class: 'combobox-dropdown',
+      attrs: {
+        id: 'memberListbox',
+        role: 'listbox',
+        'aria-label': 'Assignable board members',
+      },
+      style: isComboboxOpen ? 'display: block;' : 'display: none;',
+    });
+
+    const comboboxSection = el('div', { class: 'assign-combobox-section' }, [
+      el('label', {
+        class: 'assign-combobox-label',
+        attrs: { for: 'memberComboboxInput' },
+        text: assignContent.copy.pick.labelAssignTo,
+      }),
+      el('div', { class: 'assign-combobox-wrapper', attrs: { id: 'comboboxWrapper' } }, [
+        comboboxInputBox,
+        dropdown,
+      ]),
+    ]);
+
+    // Summary Box
+    const summaryBox = el('div', { class: 'assign-summary-box' }, [
+      el('div', { class: 'summary-box-icon', attrs: { 'aria-hidden': 'true' } }, [createIcon('layers')]),
+      el('div', { class: 'summary-box-text' }, [
+        el('div', {
+          class: 'summary-count-line',
+          text: assignContent.copy.pick.summaryCardsSelected
+            .replace('{count}', count.toString())
+            .replace('{s}', count === 1 ? '' : 's'),
+        }),
+        el('div', {
+          class: 'summary-lists-line',
+          text: assignContent.copy.pick.summaryCardsFrom
+            .replace('{lists}', listBreakdown || 'None'),
+        }),
+      ]),
+    ]);
+
+    // Footer
+    const btnCancel = el('button', {
+      class: 'btn-dialog-cancel',
+      attrs: { type: 'button', id: 'btnCancelPick' },
+      text: assignContent.copy.pick.btnCancel,
+    });
+
+    const btnSubmit = el('button', {
+      class: 'btn-dialog-primary',
+      attrs: {
+        type: 'button',
+        id: 'btnSubmitAssign',
+        ...(!selectedMember ? { disabled: 'true' } : {}),
+      },
+      text: assignContent.copy.pick.btnAssign
+        .replace('{count}', count.toString())
+        .replace('{s}', count === 1 ? '' : 's'),
+    });
+
+    const footer = el('div', { class: 'assign-dialog-footer' }, [btnCancel, btnSubmit]);
+
+    // Assemble panel
+    panel.appendChild(header);
+    panel.appendChild(subtext);
+    panel.appendChild(comboboxSection);
+    panel.appendChild(summaryBox);
+    panel.appendChild(footer);
+
+    // Selected member styling
     if (selectedMember) {
       const color = getAvatarColor(selectedMember.id);
-      if (selectedAvatar) {
-        selectedAvatar.style.backgroundColor = color.bg;
-        selectedAvatar.style.color = color.text;
-        selectedAvatar.textContent = selectedMember.initials;
-      }
-      if (selectedName) {
-        selectedName.textContent = selectedMember.fullName;
-      }
+      selectedAvatar.style.backgroundColor = color.bg;
+      selectedAvatar.style.color = color.text;
+      selectedAvatar.textContent = selectedMember.initials;
+      selectedName.textContent = selectedMember.fullName;
     }
 
     // Populate dropdown options
-    if (dropdown) {
-      dropdown.textContent = '';
-      if (filteredMembers.length === 0) {
-        const emptyDiv = document.createElement('div');
-        emptyDiv.className = 'combobox-empty-item';
-        emptyDiv.textContent = getAssignableMembers().length === 0
+    clear(dropdown);
+    if (filteredMembers.length === 0) {
+      const emptyDiv = el('div', {
+        class: 'combobox-empty-item',
+        text: getAssignableMembers().length === 0
           ? assignContent.copy.pick.emptyBoard
-          : assignContent.copy.pick.emptyFilter;
-        dropdown.appendChild(emptyDiv);
-      } else {
-        filteredMembers.forEach((member, idx) => {
-          const opt = document.createElement('div');
-          opt.className = 'combobox-option-item';
-          opt.id = `member-opt-${member.id}`;
-          opt.setAttribute('role', 'option');
-          opt.setAttribute('aria-selected', (selectedMember?.id === member.id).toString());
-
-          if (idx === activeOptionIndex) {
-            opt.classList.add('is-active');
-            comboboxInputBox?.setAttribute('aria-activedescendant', opt.id);
-          }
-
-          const color = getAvatarColor(member.id);
-          const circle = document.createElement('span');
-          circle.className = 'member-avatar-circle';
-          circle.style.backgroundColor = color.bg;
-          circle.style.color = color.text;
-          circle.textContent = member.initials;
-
-          const name = document.createElement('span');
-          name.className = 'member-option-name';
-          name.textContent = member.fullName;
-
-          opt.appendChild(circle);
-          opt.appendChild(name);
-
-          opt.addEventListener('click', (e) => {
-            e.stopPropagation();
-            selectedMember = member;
-            memberSearchQuery = '';
-            isComboboxOpen = false;
-            render();
-          });
-
-          dropdown.appendChild(opt);
+          : assignContent.copy.pick.emptyFilter,
+      });
+      dropdown.appendChild(emptyDiv);
+    } else {
+      filteredMembers.forEach((member, idx) => {
+        const color = getAvatarColor(member.id);
+        const circle = el('span', {
+          class: 'member-avatar-circle',
+          text: member.initials,
+          style: `background-color: ${color.bg}; color: ${color.text};`,
         });
-      }
+
+        const name = el('span', {
+          class: 'member-option-name',
+          text: member.fullName,
+        });
+
+        const opt = el('div', {
+          class: `combobox-option-item${idx === activeOptionIndex ? ' is-active' : ''}`,
+          attrs: {
+            id: `member-opt-${member.id}`,
+            role: 'option',
+            'aria-selected': (selectedMember?.id === member.id).toString(),
+          },
+          on: {
+            click: (e) => {
+              e.stopPropagation();
+              selectedMember = member;
+              memberSearchQuery = '';
+              isComboboxOpen = false;
+              render();
+            },
+          },
+        }, [circle, name]);
+
+        if (idx === activeOptionIndex) {
+          comboboxInputBox.setAttribute('aria-activedescendant', opt.id);
+        }
+
+        dropdown.appendChild(opt);
+      });
     }
 
     // Event listeners
-    btnX?.addEventListener('click', closeDialog);
-    btnCancel?.addEventListener('click', closeDialog);
+    btnX.addEventListener('click', closeDialog);
+    btnCancel.addEventListener('click', closeDialog);
 
-    btnClearMember?.addEventListener('click', (e) => {
+    btnClearMember.addEventListener('click', (e) => {
       e.stopPropagation();
       selectedMember = null;
       memberSearchQuery = '';
       isComboboxOpen = true;
       render();
-      comboboxInput?.focus();
+      const input = panel.querySelector('#memberComboboxInput');
+      input?.focus();
     });
 
-    comboboxInputBox?.addEventListener('click', () => {
+    comboboxInputBox.addEventListener('click', () => {
       if (!selectedMember) {
         isComboboxOpen = !isComboboxOpen;
         dropdown.style.display = isComboboxOpen ? 'block' : 'none';
         comboboxInputBox.setAttribute('aria-expanded', isComboboxOpen.toString());
-        if (isComboboxOpen) comboboxInput?.focus();
+        if (isComboboxOpen) comboboxInput.focus();
       }
     });
 
-    comboboxInput?.addEventListener('input', (e) => {
+    comboboxInput.addEventListener('input', (e) => {
       memberSearchQuery = e.target.value;
       isComboboxOpen = true;
       activeOptionIndex = 0;
@@ -371,8 +423,7 @@ export function createAssignDialog({
       input?.focus();
     });
 
-    // Keyboard navigation
-    comboboxInput?.addEventListener('keydown', (e) => {
+    comboboxInput.addEventListener('keydown', (e) => {
       const items = getFilteredMembers();
       if (e.key === 'ArrowDown') {
         e.preventDefault();
@@ -402,7 +453,7 @@ export function createAssignDialog({
       }
     });
 
-    btnSubmit?.addEventListener('click', () => {
+    btnSubmit.addEventListener('click', () => {
       if (selectedMember && selectedCards.length > 0) {
         runAssignment(selectedCards.map((c) => c.id));
       }
@@ -413,32 +464,48 @@ export function createAssignDialog({
     const total = assigningProgress.total;
     const done = assigningProgress.done;
 
-    panel.innerHTML = `
-      <div class="assign-dialog-header">
-        <div class="assign-dialog-title-row">
-          <span class="assign-dialog-icon" aria-hidden="true">${icons.userPlus}</span>
-          <h2 class="assign-dialog-title">${assignContent.copy.pick.title}</h2>
-        </div>
-        <button type="button" class="btn-dialog-x" disabled aria-label="Close dialog">
-          ${icons.close}
-        </button>
-      </div>
+    clear(panel);
 
-      <div class="assign-in-flight-container">
-        <div class="assign-spinner-large" aria-hidden="true"></div>
-        <p class="assign-progress-text" id="assignProgressLabel" role="status" aria-live="polite">
-          ${assignContent.copy.assigning.label.replace('{done}', done.toString()).replace('{total}', total.toString())}
-        </p>
-      </div>
+    const header = el('div', { class: 'assign-dialog-header' }, [
+      el('div', { class: 'assign-dialog-title-row' }, [
+        el('span', { class: 'assign-dialog-icon', attrs: { 'aria-hidden': 'true' } }, [createIcon('userPlus')]),
+        el('h2', { class: 'assign-dialog-title', text: assignContent.copy.pick.title }),
+      ]),
+      el('button', {
+        class: 'btn-dialog-x',
+        attrs: { type: 'button', disabled: 'true', 'aria-label': 'Close dialog' },
+      }, [createIcon('close')]),
+    ]);
 
-      <div class="assign-dialog-footer">
-        <button type="button" class="btn-dialog-cancel" disabled>${assignContent.copy.pick.btnCancel}</button>
-        <button type="button" class="btn-dialog-primary" disabled>
-          <span class="btn-spinner" aria-hidden="true"></span>
-          <span>Assigning...</span>
-        </button>
-      </div>
-    `;
+    const body = el('div', { class: 'assign-in-flight-container' }, [
+      el('div', { class: 'assign-spinner-large', attrs: { 'aria-hidden': 'true' } }),
+      el('p', {
+        class: 'assign-progress-text',
+        attrs: { id: 'assignProgressLabel', role: 'status', 'aria-live': 'polite' },
+        text: assignContent.copy.assigning.label
+          .replace('{done}', done.toString())
+          .replace('{total}', total.toString()),
+      }),
+    ]);
+
+    const footer = el('div', { class: 'assign-dialog-footer' }, [
+      el('button', {
+        class: 'btn-dialog-cancel',
+        attrs: { type: 'button', disabled: 'true' },
+        text: assignContent.copy.pick.btnCancel,
+      }),
+      el('button', {
+        class: 'btn-dialog-primary',
+        attrs: { type: 'button', disabled: 'true' },
+      }, [
+        el('span', { class: 'btn-spinner', attrs: { 'aria-hidden': 'true' } }),
+        el('span', { text: 'Assigning...' }),
+      ]),
+    ]);
+
+    panel.appendChild(header);
+    panel.appendChild(body);
+    panel.appendChild(footer);
   }
 
   function renderSuccessState() {
@@ -455,101 +522,123 @@ export function createAssignDialog({
     });
     const listsUpdatedCount = distinctListIds.size;
 
-    panel.innerHTML = `
-      <div class="assign-dialog-header" style="justify-content: flex-end;">
-        <button type="button" class="btn-dialog-x" id="btnDialogX" aria-label="Close dialog">
-          ${icons.close}
-        </button>
-      </div>
+    clear(panel);
 
-      <div class="assign-success-body">
-        <!-- Graphic area: Kanban graphic with green check badge -->
-        <div class="assign-success-graphic" aria-hidden="true">
-          <div class="graphic-board-mockup">
-            <div class="graphic-header-bar">
-              <span class="graphic-dot"></span>
-              <span class="graphic-dot"></span>
-              <span class="graphic-dot"></span>
-            </div>
-            <div class="graphic-card-row">
-              <div class="graphic-avatar-circle">
-                <span class="graphic-user-icon">${icons.user}</span>
-                <span class="graphic-badge-check">${icons.checkCircle}</span>
-              </div>
-            </div>
-          </div>
-          <span class="graphic-sparkles">${icons.spark}</span>
-        </div>
+    const btnX = el('button', {
+      class: 'btn-dialog-x',
+      attrs: { type: 'button', id: 'btnDialogX', 'aria-label': 'Close dialog' },
+    }, [createIcon('close')]);
 
-        <h2 class="assign-success-heading">${assignContent.copy.success.title}</h2>
-        <p class="assign-success-subtext">
-          ${assignContent.copy.success.subtext.replace('{count}', count.toString()).replace('{s}', count === 1 ? '' : 's')}
-        </p>
+    const header = el('div', {
+      class: 'assign-dialog-header',
+      style: 'justify-content: flex-end;',
+    }, [btnX]);
 
-        <div class="assign-member-pill">
-          <span class="pill-icon" aria-hidden="true">${icons.user}</span>
-          <span class="pill-name" id="successMemberName"></span>
-        </div>
+    const graphic = el('div', {
+      class: 'assign-success-graphic',
+      attrs: { 'aria-hidden': 'true' },
+    }, [
+      el('div', { class: 'graphic-board-mockup' }, [
+        el('div', { class: 'graphic-header-bar' }, [
+          el('span', { class: 'graphic-dot' }),
+          el('span', { class: 'graphic-dot' }),
+          el('span', { class: 'graphic-dot' }),
+        ]),
+        el('div', { class: 'graphic-card-row' }, [
+          el('div', { class: 'graphic-avatar-circle' }, [
+            el('span', { class: 'graphic-user-icon' }, [createIcon('user')]),
+            el('span', { class: 'graphic-badge-check' }, [createIcon('checkCircle')]),
+          ]),
+        ]),
+      ]),
+      el('span', { class: 'graphic-sparkles' }, [createIcon('spark')]),
+    ]);
 
-        <!-- Assignment Summary Box -->
-        <div class="assign-summary-card">
-          <div class="summary-card-header">
-            <span class="summary-card-icon" aria-hidden="true">${icons.checklist}</span>
-            <span class="summary-card-title">${assignContent.copy.success.summaryHeader}</span>
-          </div>
+    const memberPill = el('div', { class: 'assign-member-pill' }, [
+      el('span', { class: 'pill-icon', attrs: { 'aria-hidden': 'true' } }, [createIcon('user')]),
+      el('span', {
+        class: 'pill-name',
+        attrs: { id: 'successMemberName' },
+        text: selectedMember ? selectedMember.fullName : '',
+      }),
+    ]);
 
-          <div class="summary-stats-row">
-            <div class="stat-col">
-              <div class="stat-number">${count}</div>
-              <div class="stat-label">${assignContent.copy.success.statCardsAssigned}</div>
-            </div>
-            <div class="stat-divider"></div>
-            <div class="stat-col">
-              <div class="stat-number">${listsUpdatedCount}</div>
-              <div class="stat-label">${assignContent.copy.success.statListsUpdated}</div>
-            </div>
-            <div class="stat-divider"></div>
-            <div class="stat-col">
-              <div class="stat-check-icon" aria-hidden="true">${icons.checkCircle}</div>
-              <div class="stat-label stat-completed-text">${assignContent.copy.success.statCompleted}</div>
-            </div>
-          </div>
-        </div>
-      </div>
+    const summaryCard = el('div', { class: 'assign-summary-card' }, [
+      el('div', { class: 'summary-card-header' }, [
+        el('span', { class: 'summary-card-icon', attrs: { 'aria-hidden': 'true' } }, [createIcon('checklist')]),
+        el('span', { class: 'summary-card-title', text: assignContent.copy.success.summaryHeader }),
+      ]),
+      el('div', { class: 'summary-stats-row' }, [
+        el('div', { class: 'stat-col' }, [
+          el('div', { class: 'stat-number', text: count.toString() }),
+          el('div', { class: 'stat-label', text: assignContent.copy.success.statCardsAssigned }),
+        ]),
+        el('div', { class: 'stat-divider' }),
+        el('div', { class: 'stat-col' }, [
+          el('div', { class: 'stat-number', text: listsUpdatedCount.toString() }),
+          el('div', { class: 'stat-label', text: assignContent.copy.success.statListsUpdated }),
+        ]),
+        el('div', { class: 'stat-divider' }),
+        el('div', { class: 'stat-col' }, [
+          el('div', { class: 'stat-check-icon', attrs: { 'aria-hidden': 'true' } }, [createIcon('checkCircle')]),
+          el('div', { class: 'stat-label stat-completed-text', text: assignContent.copy.success.statCompleted }),
+        ]),
+      ]),
+    ]);
 
-      <div class="assign-dialog-footer" style="justify-content: space-between;">
-        <button type="button" class="btn-dialog-secondary" id="btnViewUpdated">
-          ${assignContent.copy.success.btnViewUpdated}
-        </button>
-        <button type="button" class="btn-dialog-primary" id="btnAssignMore">
-          <span aria-hidden="true">${icons.userPlus}</span>
-          <span>${assignContent.copy.success.btnAssignMore}</span>
-        </button>
-      </div>
-    `;
+    const body = el('div', { class: 'assign-success-body' }, [
+      graphic,
+      el('h2', { class: 'assign-success-heading', text: assignContent.copy.success.title }),
+      el('p', {
+        class: 'assign-success-subtext',
+        text: assignContent.copy.success.subtext
+          .replace('{count}', count.toString())
+          .replace('{s}', count === 1 ? '' : 's'),
+      }),
+      memberPill,
+      summaryCard,
+    ]);
 
-    const nameEl = panel.querySelector('#successMemberName');
-    if (nameEl && selectedMember) {
-      nameEl.textContent = selectedMember.fullName;
-    }
+    const btnViewUpdated = el('button', {
+      class: 'btn-dialog-secondary',
+      attrs: { type: 'button', id: 'btnViewUpdated' },
+      text: assignContent.copy.success.btnViewUpdated,
+    });
+
+    const btnAssignMore = el('button', {
+      class: 'btn-dialog-primary',
+      attrs: { type: 'button', id: 'btnAssignMore' },
+    }, [
+      createIcon('userPlus'),
+      el('span', { text: assignContent.copy.success.btnAssignMore }),
+    ]);
+
+    const footer = el('div', {
+      class: 'assign-dialog-footer',
+      style: 'justify-content: space-between;',
+    }, [btnViewUpdated, btnAssignMore]);
+
+    panel.appendChild(header);
+    panel.appendChild(body);
+    panel.appendChild(footer);
 
     const memberToPass = selectedMember;
 
-    panel.querySelector('#btnDialogX')?.addEventListener('click', () => {
+    btnX.addEventListener('click', () => {
       closeDialog();
       if (typeof onSuccess === 'function') {
         onSuccess({ succeededCardIds: succeededIds, member: memberToPass, action: 'more' });
       }
     });
 
-    panel.querySelector('#btnAssignMore')?.addEventListener('click', () => {
+    btnAssignMore.addEventListener('click', () => {
       closeDialog();
       if (typeof onSuccess === 'function') {
         onSuccess({ succeededCardIds: succeededIds, member: memberToPass, action: 'more' });
       }
     });
 
-    panel.querySelector('#btnViewUpdated')?.addEventListener('click', () => {
+    btnViewUpdated.addEventListener('click', () => {
       closeDialog();
       if (typeof onSuccess === 'function') {
         onSuccess({ succeededCardIds: succeededIds, member: memberToPass, action: 'view' });
@@ -563,101 +652,119 @@ export function createAssignDialog({
     const { scanResult } = store.getState();
     const cardsMap = new Map((scanResult?.cards || []).map((c) => [c.id, c]));
 
-    panel.innerHTML = `
-      <div class="assign-dialog-header">
-        <div class="assign-dialog-title-row">
-          <h2 class="assign-dialog-title">${assignContent.copy.partial.title}</h2>
-        </div>
-        <button type="button" class="btn-dialog-x" id="btnDialogX" aria-label="Close dialog">
-          ${icons.close}
-        </button>
-      </div>
+    clear(panel);
 
-      <p class="assign-dialog-subtext">
-        ${assignContent.copy.partial.subtitle
-          .replace('{succeeded}', succeededIds.length.toString())
-          .replace('{failed}', failedItems.length.toString())}
-      </p>
+    const btnX = el('button', {
+      class: 'btn-dialog-x',
+      attrs: { type: 'button', id: 'btnDialogX', 'aria-label': 'Close dialog' },
+    }, [createIcon('close')]);
 
-      <div class="assign-failed-list" role="list">
-        <!-- Failed card rows populated via JS -->
-      </div>
+    const header = el('div', { class: 'assign-dialog-header' }, [
+      el('div', { class: 'assign-dialog-title-row' }, [
+        el('h2', { class: 'assign-dialog-title', text: assignContent.copy.partial.title }),
+      ]),
+      btnX,
+    ]);
 
-      <div class="assign-dialog-footer">
-        <button type="button" class="btn-dialog-cancel" id="btnClosePartial">${assignContent.copy.partial.btnClose}</button>
-        <button type="button" class="btn-dialog-primary" id="btnRetryFailed">${assignContent.copy.partial.btnRetry}</button>
-      </div>
-    `;
+    const subtext = el('p', {
+      class: 'assign-dialog-subtext',
+      text: assignContent.copy.partial.subtitle
+        .replace('{succeeded}', succeededIds.length.toString())
+        .replace('{failed}', failedItems.length.toString()),
+    });
 
-    const listEl = panel.querySelector('.assign-failed-list');
-    if (listEl) {
-      failedItems.forEach((f) => {
-        const row = document.createElement('div');
-        row.className = 'failed-card-row';
+    const failedList = el('div', { class: 'assign-failed-list', attrs: { role: 'list' } });
+    failedItems.forEach((f) => {
+      const card = cardsMap.get(f.cardId);
+      const row = el('div', { class: 'failed-card-row' }, [
+        el('span', { class: 'failed-card-name', text: card ? card.name : `Card ${f.cardId}` }),
+        el('span', { class: 'failed-card-reason', text: f.message || 'Failed' }),
+      ]);
+      failedList.appendChild(row);
+    });
 
-        const card = cardsMap.get(f.cardId);
-        const name = document.createElement('span');
-        name.className = 'failed-card-name';
-        name.textContent = card ? card.name : `Card ${f.cardId}`;
+    const btnClosePartial = el('button', {
+      class: 'btn-dialog-cancel',
+      attrs: { type: 'button', id: 'btnClosePartial' },
+      text: assignContent.copy.partial.btnClose,
+    });
 
-        const reason = document.createElement('span');
-        reason.className = 'failed-card-reason';
-        reason.textContent = f.message || 'Failed';
+    const btnRetryFailed = el('button', {
+      class: 'btn-dialog-primary',
+      attrs: { type: 'button', id: 'btnRetryFailed' },
+      text: assignContent.copy.partial.btnRetry,
+    });
 
-        row.appendChild(name);
-        row.appendChild(reason);
-        listEl.appendChild(row);
-      });
-    }
+    const footer = el('div', { class: 'assign-dialog-footer' }, [btnClosePartial, btnRetryFailed]);
+
+    panel.appendChild(header);
+    panel.appendChild(subtext);
+    panel.appendChild(failedList);
+    panel.appendChild(footer);
 
     const memberToPass = selectedMember;
 
-    panel.querySelector('#btnDialogX')?.addEventListener('click', () => {
+    btnX.addEventListener('click', () => {
       closeDialog();
       if (succeededIds.length > 0 && typeof onSuccess === 'function') {
         onSuccess({ succeededCardIds: succeededIds, member: memberToPass, action: 'more' });
       }
     });
 
-    panel.querySelector('#btnClosePartial')?.addEventListener('click', () => {
+    btnClosePartial.addEventListener('click', () => {
       closeDialog();
       if (succeededIds.length > 0 && typeof onSuccess === 'function') {
         onSuccess({ succeededCardIds: succeededIds, member: memberToPass, action: 'more' });
       }
     });
 
-    panel.querySelector('#btnRetryFailed')?.addEventListener('click', () => {
+    btnRetryFailed.addEventListener('click', () => {
       runAssignment(failedCardIds);
     });
   }
 
   function renderErrorState() {
-    panel.innerHTML = `
-      <div class="assign-dialog-header">
-        <h2 class="assign-dialog-title">${assignContent.copy.error.title}</h2>
-        <button type="button" class="btn-dialog-x" id="btnDialogX" aria-label="Close dialog">
-          ${icons.close}
-        </button>
-      </div>
+    clear(panel);
 
-      <div class="assign-error-body">
-        <p class="assign-error-message" id="assignErrorMessage"></p>
-      </div>
+    const btnX = el('button', {
+      class: 'btn-dialog-x',
+      attrs: { type: 'button', id: 'btnDialogX', 'aria-label': 'Close dialog' },
+    }, [createIcon('close')]);
 
-      <div class="assign-dialog-footer">
-        <button type="button" class="btn-dialog-cancel" id="btnCancelError">${assignContent.copy.error.btnCancel}</button>
-        <button type="button" class="btn-dialog-primary" id="btnRetryError">${assignContent.copy.error.btnRetry}</button>
-      </div>
-    `;
+    const header = el('div', { class: 'assign-dialog-header' }, [
+      el('h2', { class: 'assign-dialog-title', text: assignContent.copy.error.title }),
+      btnX,
+    ]);
 
-    const msgEl = panel.querySelector('#assignErrorMessage');
-    if (msgEl) {
-      msgEl.textContent = lastErrorMessage || assignContent.copy.error.defaultMessage;
-    }
+    const body = el('div', { class: 'assign-error-body' }, [
+      el('p', {
+        class: 'assign-error-message',
+        attrs: { id: 'assignErrorMessage' },
+        text: lastErrorMessage || assignContent.copy.error.defaultMessage,
+      }),
+    ]);
 
-    panel.querySelector('#btnDialogX')?.addEventListener('click', closeDialog);
-    panel.querySelector('#btnCancelError')?.addEventListener('click', closeDialog);
-    panel.querySelector('#btnRetryError')?.addEventListener('click', () => {
+    const btnCancel = el('button', {
+      class: 'btn-dialog-cancel',
+      attrs: { type: 'button', id: 'btnCancelError' },
+      text: assignContent.copy.error.btnCancel,
+    });
+
+    const btnRetry = el('button', {
+      class: 'btn-dialog-primary',
+      attrs: { type: 'button', id: 'btnRetryError' },
+      text: assignContent.copy.error.btnRetry,
+    });
+
+    const footer = el('div', { class: 'assign-dialog-footer' }, [btnCancel, btnRetry]);
+
+    panel.appendChild(header);
+    panel.appendChild(body);
+    panel.appendChild(footer);
+
+    btnX.addEventListener('click', closeDialog);
+    btnCancel.addEventListener('click', closeDialog);
+    btnRetry.addEventListener('click', () => {
       const selectedCards = getSelectedCards();
       runAssignment(selectedCards.map((c) => c.id));
     });

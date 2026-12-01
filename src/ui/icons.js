@@ -55,3 +55,32 @@ export const icons = {
   // Spark rays accent icon (used next to Found in heading)
   spark: `<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" aria-hidden="true"><line x1="12" y1="3" x2="12" y2="7"></line><line x1="4.22" y1="4.22" x2="7.05" y2="7.05"></line><line x1="19.78" y1="4.22" x2="16.95" y2="7.05"></line></svg>`,
 };
+
+/**
+ * Creates and returns a cloned DOM SVG element for a static icon constant.
+ * innerHTML is strictly restricted to this function on static, known SVGs with zero dynamic data.
+ *
+ * @param {string} name - Name of icon from static icons dictionary
+ * @param {string} [extraClass] - Optional CSS classes to attach to the returned element
+ * @returns {SVGElement|HTMLElement}
+ */
+export function createIcon(name, extraClass = '') {
+  const svgStr = icons[name];
+  if (!svgStr) {
+    const fallback = document.createElement('span');
+    fallback.setAttribute('aria-hidden', 'true');
+    return fallback;
+  }
+  const wrapper = document.createElement('span');
+  wrapper.innerHTML = svgStr;
+  const svg = wrapper.firstElementChild;
+  if (!svg) return wrapper;
+  if (extraClass) {
+    extraClass
+      .trim()
+      .split(/\s+/)
+      .filter(Boolean)
+      .forEach((cls) => svg.classList.add(cls));
+  }
+  return svg;
+}

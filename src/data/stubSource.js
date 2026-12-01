@@ -7,8 +7,7 @@
  * ?stub=slow       (slower progress)
  * ?stub=assignfail (causes some member assignments to fail for testing partial failure)
  * ?stub=unauth     (causes isAuthorized to return false initially)
- *
- * NOTE: Dev stub switch logic will be removed when the real Trello REST backend lands.
+ * ?stub=xss        (returns XSS payloads and long strings to test safe rendering)
  */
 
 function getDevStubMode() {
@@ -44,14 +43,118 @@ export async function clearAuthorization() {
  * - Review: 3 unassigned, 5 assigned (8 total)
  * - Done: 0 unassigned, 14 assigned (14 total)
  * Total cards: 46. Unassigned: 12.
- *
- * Members matching design screenshots:
- * - Aditi Sharma (AS)
- * - Rohan Kulkarni (RK)
- * - Meera Singh (MS)
- * - Vikram Rao (VR)
  */
 function createStubDataset(stubMode) {
+  if (stubMode === 'xss') {
+    const xssMembers = [
+      {
+        id: 'm-xss-1',
+        fullName: '<img src=x onerror=alert(1)> Hacker',
+        username: '"><script>alert(1)</script>',
+        initials: '<>',
+      },
+      {
+        id: 'm-xss-2',
+        fullName: "<img src='https://example.com/a.png' onload=alert(1)> Alice",
+        username: 'alice_xss',
+        initials: 'AX',
+      },
+      {
+        id: 'm-xss-3',
+        fullName: 'SuperLongMemberNameWithoutAnySpacesWhatsoever1234567890ExtraLongTrailingCharacters',
+        username: 'long_user',
+        initials: 'SL',
+      },
+    ];
+
+    const xssLists = [
+      {
+        id: 'l-xss-1',
+        name: "<img src='https://example.com/logo.png' onload=TrelloPowerUp.iframe().alert(token.trello_token)>",
+        pos: 1,
+      },
+      {
+        id: 'l-xss-2',
+        name: '"><script>alert(1)</script>',
+        pos: 2,
+      },
+      {
+        id: 'l-xss-3',
+        name: '<img src=x onerror=alert(1)>',
+        pos: 3,
+      },
+      {
+        id: 'l-xss-4',
+        name: 'SuperLongListNameWithoutAnySpacesWhatsoeverJustKeepGoingAndGoingAndGoingAndGoing1234567890',
+        pos: 4,
+      },
+    ];
+
+    const xssCards = [
+      {
+        id: 'c-xss-1',
+        name: '<img src=x onerror=alert(1)> Card 1',
+        listId: 'l-xss-1',
+        shortUrl: 'https://trello.com/c/xss1',
+        labels: [{ id: 'lbl-xss-1', name: '<script>alert(1)</script>', color: 'purple' }],
+        idMembers: [],
+        due: null,
+        pos: 100,
+      },
+      {
+        id: 'c-xss-2',
+        name: '"><script>alert(1)</script> Card 2',
+        listId: 'l-xss-1',
+        shortUrl: 'https://trello.com/c/xss2',
+        labels: [{ id: 'lbl-xss-2', name: "<img src='https://example.com/a.png' onload=alert(1)>", color: 'green' }],
+        idMembers: [],
+        due: null,
+        pos: 200,
+      },
+      {
+        id: 'c-xss-3',
+        name: "<img src='https://example.com/a.png' onload=alert(1)> Card 3",
+        listId: 'l-xss-2',
+        shortUrl: 'https://trello.com/c/xss3',
+        labels: [{ id: 'lbl-xss-3', name: 'SuperLongLabelNameWithoutAnySpaces1234567890', color: 'blue' }],
+        idMembers: [],
+        due: null,
+        pos: 300,
+      },
+      {
+        id: 'c-xss-4',
+        name: 'SuperLongCardNameWithoutAnySpacesWhatsoeverJustKeepGoingAndGoingAndGoing1234567890',
+        listId: 'l-xss-3',
+        shortUrl: 'https://trello.com/c/xss4',
+        labels: [],
+        idMembers: [],
+        due: null,
+        pos: 400,
+      },
+      {
+        id: 'c-xss-5',
+        name: '<img src=x onerror=alert(1)> Assigned Card',
+        listId: 'l-xss-4',
+        shortUrl: 'https://trello.com/c/xss5',
+        labels: [{ id: 'lbl-xss-4', name: 'Safe Label', color: 'yellow' }],
+        idMembers: ['m-xss-1', 'm-xss-2'],
+        due: null,
+        pos: 500,
+      },
+    ];
+
+    return {
+      board: {
+        id: 'b-xss',
+        name: '<img src=x onerror=alert(1)> "><script>alert(1)</script> Board',
+      },
+      lists: xssLists,
+      cards: xssCards,
+      members: xssMembers,
+      truncated: false,
+    };
+  }
+
   const members = [
     { id: 'm-1', fullName: 'Aditi Sharma', username: 'aditisharma', initials: 'AS' },
     { id: 'm-2', fullName: 'Rohan Kulkarni', username: 'rohankulkarni', initials: 'RK' },
@@ -152,7 +255,7 @@ function createStubDataset(stubMode) {
 let cachedStubDataset = null;
 
 function getStubDataset(stubMode) {
-  if (!cachedStubDataset || stubMode === 'empty') {
+  if (!cachedStubDataset || stubMode === 'empty' || stubMode === 'xss') {
     cachedStubDataset = createStubDataset(stubMode);
   }
   return JSON.parse(JSON.stringify(cachedStubDataset));
@@ -222,13 +325,15 @@ export async function assignMembers(t, { cardIds = [], memberId }, onProgress = 
     const cardId = cardIds[i];
     await new Promise((r) => setTimeout(r, 200));
 
-    // If ?stub=assignfail and this is the 2nd card, simulate a not_found failure
-    if (stubMode === 'assignfail' && i === 1) {
+    // If ?stub=assignfail (or ?stub=xss when multiple cards are assigned and i === 1), simulate failure
+    if ((stubMode === 'assignfail' || stubMode === 'xss') && i === 1) {
       results.push({
         cardId,
         ok: false,
         errorKind: 'not_found',
-        message: 'Card no longer available',
+        message: stubMode === 'xss'
+          ? '<img src=x onerror=alert(1)> Card failed to update'
+          : 'Card no longer available',
       });
     } else {
       results.push({

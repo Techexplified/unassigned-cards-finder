@@ -1,7 +1,8 @@
 import { getAvatarColor } from '../../config/assignContent.js';
 import { resultsContent } from '../../config/resultsContent.js';
 import * as dataSource from '../../data/dataSource.js';
-import { icons } from '../../ui/icons.js';
+import { clear, el } from '../../ui/dom.js';
+import { createIcon } from '../../ui/icons.js';
 import {
   applyFilters,
   countsByList,
@@ -34,165 +35,182 @@ export function mountResultsView(container, { t, store, onAuthError }) {
     });
   }
 
-  container.innerHTML = `
-    <div class="results-view">
-      <!-- Left Sidebar (200px) -->
-      <aside class="results-sidebar" aria-label="Filters and lists">
-        <!-- Board Section -->
-        <div class="sidebar-section">
-          <span class="sidebar-heading">Board</span>
-          <div class="board-select-box" id="boardSelectBox" role="group" aria-label="Active Trello board">
-            <span class="board-icon" aria-hidden="true">${icons.board}</span>
-            <span class="board-name-text" id="boardNameText"></span>
-          </div>
-        </div>
+  clear(container);
 
-        <!-- Filters Section -->
-        <div class="sidebar-section">
-          <span class="sidebar-heading">Filters</span>
-          <div class="filter-group" role="radiogroup" aria-label="Card view filter">
-            <!-- Unassigned Cards radio item -->
-            <button
-              type="button"
-              class="filter-radio-item"
-              id="filterRadioUnassigned"
-              role="radio"
-              aria-checked="true"
-            >
-              <div class="filter-radio-left">
-                <span class="filter-radio-icon" aria-hidden="true">${icons.userUnassigned}</span>
-                <span class="filter-radio-label">Unassigned Cards</span>
-              </div>
-              <span class="filter-count-pill" id="countPillUnassigned">0</span>
-            </button>
+  // Left Sidebar
+  const boardNameText = el('span', { class: 'board-name-text', attrs: { id: 'boardNameText' } });
+  const boardSelectBox = el('div', {
+    class: 'board-select-box',
+    attrs: { id: 'boardSelectBox', role: 'group', 'aria-label': 'Active Trello board' },
+  }, [
+    el('span', { class: 'board-icon', attrs: { 'aria-hidden': 'true' } }, [createIcon('board')]),
+    boardNameText,
+  ]);
 
-            <!-- All Cards radio item -->
-            <button
-              type="button"
-              class="filter-radio-item"
-              id="filterRadioAll"
-              role="radio"
-              aria-checked="false"
-            >
-              <div class="filter-radio-left">
-                <span class="filter-radio-icon" aria-hidden="true">${icons.layers}</span>
-                <span class="filter-radio-label">All Cards</span>
-              </div>
-              <span class="filter-count-pill" id="countPillAll">0</span>
-            </button>
-          </div>
-        </div>
+  const countPillUnassigned = el('span', { class: 'filter-count-pill', attrs: { id: 'countPillUnassigned' }, text: '0' });
+  const filterRadioUnassigned = el('button', {
+    class: 'filter-radio-item is-active',
+    attrs: {
+      type: 'button',
+      id: 'filterRadioUnassigned',
+      role: 'radio',
+      'aria-checked': 'true',
+    },
+  }, [
+    el('div', { class: 'filter-radio-left' }, [
+      el('span', { class: 'filter-radio-icon', attrs: { 'aria-hidden': 'true' } }, [createIcon('userUnassigned')]),
+      el('span', { class: 'filter-radio-label', text: 'Unassigned Cards' }),
+    ]),
+    countPillUnassigned,
+  ]);
 
-        <!-- Lists Section -->
-        <div class="sidebar-section">
-          <span class="sidebar-heading">Lists</span>
-          <div class="lists-checklist" id="listsChecklist"></div>
-        </div>
+  const countPillAll = el('span', { class: 'filter-count-pill', attrs: { id: 'countPillAll' }, text: '0' });
+  const filterRadioAll = el('button', {
+    class: 'filter-radio-item',
+    attrs: {
+      type: 'button',
+      id: 'filterRadioAll',
+      role: 'radio',
+      'aria-checked': 'false',
+    },
+  }, [
+    el('div', { class: 'filter-radio-left' }, [
+      el('span', { class: 'filter-radio-icon', attrs: { 'aria-hidden': 'true' } }, [createIcon('layers')]),
+      el('span', { class: 'filter-radio-label', text: 'All Cards' }),
+    ]),
+    countPillAll,
+  ]);
 
-        <!-- Reset Filters Footer -->
-        <div class="sidebar-footer">
-          <button type="button" class="btn-reset-filters" id="btnResetFilters">
-            <span aria-hidden="true">${icons.refresh}</span>
-            <span>${resultsContent.copy.resetFilters}</span>
-          </button>
-        </div>
-      </aside>
+  const listsChecklist = el('div', { class: 'lists-checklist', attrs: { id: 'listsChecklist' } });
 
-      <!-- Main Column -->
-      <main class="results-main">
-        <!-- Fixed Header Region -->
-        <div class="results-header-region">
-          <div class="results-top-row">
-            <div class="results-heading-box">
-              <h1 class="results-title" id="resultsTitle"></h1>
-              <p class="results-subtext" id="resultsSubtext"></p>
-            </div>
+  const btnResetFilters = el('button', {
+    class: 'btn-reset-filters',
+    attrs: { type: 'button', id: 'btnResetFilters' },
+  }, [
+    el('span', { attrs: { 'aria-hidden': 'true' } }, [createIcon('refresh')]),
+    el('span', { text: resultsContent.copy.resetFilters }),
+  ]);
 
-            <!-- Assign Members CTA -->
-            <button
-              type="button"
-              class="btn-assign-members"
-              id="btnAssignMembers"
-              disabled
-              title="${resultsContent.copy.assignButtonTooltip}"
-              aria-label="Assign members to selected cards"
-            >
-              <span aria-hidden="true">${icons.userPlus}</span>
-              <span>${resultsContent.copy.assignButtonLabel}</span>
-            </button>
-          </div>
+  const sidebar = el('aside', {
+    class: 'results-sidebar',
+    attrs: { 'aria-label': 'Filters and lists' },
+  }, [
+    el('div', { class: 'sidebar-section' }, [
+      el('span', { class: 'sidebar-heading', text: 'Board' }),
+      boardSelectBox,
+    ]),
+    el('div', { class: 'sidebar-section' }, [
+      el('span', { class: 'sidebar-heading', text: 'Filters' }),
+      el('div', { class: 'filter-group', attrs: { role: 'radiogroup', 'aria-label': 'Card view filter' } }, [
+        filterRadioUnassigned,
+        filterRadioAll,
+      ]),
+    ]),
+    el('div', { class: 'sidebar-section' }, [
+      el('span', { class: 'sidebar-heading', text: 'Lists' }),
+      listsChecklist,
+    ]),
+    el('div', { class: 'sidebar-footer' }, [btnResetFilters]),
+  ]);
 
-          <!-- Toolbar: Search & Sort -->
-          <div class="results-toolbar">
-            <div class="search-input-wrapper">
-              <span class="search-icon" aria-hidden="true">${icons.search}</span>
-              <input
-                type="text"
-                class="search-input"
-                id="searchInput"
-                placeholder="${resultsContent.copy.searchPlaceholder}"
-                aria-label="Search cards"
-              />
-            </div>
+  // Main Column Header & Toolbar
+  const resultsTitle = el('h1', { class: 'results-title', attrs: { id: 'resultsTitle' } });
+  const resultsSubtext = el('p', { class: 'results-subtext', attrs: { id: 'resultsSubtext' } });
 
-            <div class="results-toolbar-right" style="display: flex; align-items: center; gap: 8px;">
-              <div class="sort-select-wrapper">
-                <label for="sortSelect" class="sort-label">${resultsContent.copy.sortLabel}</label>
-                <select class="sort-select" id="sortSelect" aria-label="Sort cards by">
-                  ${resultsContent.sortOptions
-                    .map((opt) => `<option value="${opt.id}">${opt.label}</option>`)
-                    .join('')}
-                </select>
-              </div>
+  const btnAssignMembers = el('button', {
+    class: 'btn-assign-members',
+    attrs: {
+      type: 'button',
+      id: 'btnAssignMembers',
+      disabled: 'true',
+      title: resultsContent.copy.assignButtonTooltip,
+      'aria-label': 'Assign members to selected cards',
+    },
+  }, [
+    el('span', { attrs: { 'aria-hidden': 'true' } }, [createIcon('userPlus')]),
+    el('span', { text: resultsContent.copy.assignButtonLabel }),
+  ]);
 
-              <button
-                type="button"
-                class="btn-refresh-cards"
-                id="btnRefreshCards"
-                title="Refresh cards from Trello"
-                aria-label="Refresh cards"
-              >
-                <span class="refresh-icon" aria-hidden="true">${icons.refresh}</span>
-                <span class="refresh-text">Refresh</span>
-              </button>
-            </div>
-          </div>
-        </div>
+  const searchInput = el('input', {
+    class: 'search-input',
+    attrs: {
+      type: 'text',
+      id: 'searchInput',
+      placeholder: resultsContent.copy.searchPlaceholder,
+      'aria-label': 'Search cards',
+    },
+  });
 
-        <!-- Dismissible notices area (Truncated and Recently Updated) -->
-        <div id="resultsNoticesArea" style="display: flex; flex-direction: column;"></div>
+  const sortSelect = el('select', {
+    class: 'sort-select',
+    attrs: { id: 'sortSelect', 'aria-label': 'Sort cards by' },
+  }, resultsContent.sortOptions.map((opt) => el('option', { attrs: { value: opt.id }, text: opt.label })));
 
-        <!-- Scrollable Cards Region -->
-        <div
-          class="results-cards-container"
-          id="resultsCardsContainer"
-          tabindex="0"
-          aria-label="Grouped cards list"
-        ></div>
-      </main>
+  const btnRefreshCards = el('button', {
+    class: 'btn-refresh-cards',
+    attrs: {
+      type: 'button',
+      id: 'btnRefreshCards',
+      title: 'Refresh cards from Trello',
+      'aria-label': 'Refresh cards',
+    },
+  }, [
+    el('span', { class: 'refresh-icon', attrs: { 'aria-hidden': 'true' } }, [createIcon('refresh')]),
+    el('span', { class: 'refresh-text', text: 'Refresh' }),
+  ]);
 
-      <!-- In-Page Assign Members Dialog Container -->
-      <div id="assignDialogHost"></div>
-    </div>
-  `;
+  const headerRegion = el('div', { class: 'results-header-region' }, [
+    el('div', { class: 'results-top-row' }, [
+      el('div', { class: 'results-heading-box' }, [resultsTitle, resultsSubtext]),
+      btnAssignMembers,
+    ]),
+    el('div', { class: 'results-toolbar' }, [
+      el('div', { class: 'search-input-wrapper' }, [
+        el('span', { class: 'search-icon', attrs: { 'aria-hidden': 'true' } }, [createIcon('search')]),
+        searchInput,
+      ]),
+      el('div', {
+        class: 'results-toolbar-right',
+        style: 'display: flex; align-items: center; gap: 8px;',
+      }, [
+        el('div', { class: 'sort-select-wrapper' }, [
+          el('label', { class: 'sort-label', attrs: { for: 'sortSelect' }, text: resultsContent.copy.sortLabel }),
+          sortSelect,
+        ]),
+        btnRefreshCards,
+      ]),
+    ]),
+  ]);
 
-  // Cached DOM elements
-  const boardNameText = container.querySelector('#boardNameText');
-  const filterRadioUnassigned = container.querySelector('#filterRadioUnassigned');
-  const filterRadioAll = container.querySelector('#filterRadioAll');
-  const countPillUnassigned = container.querySelector('#countPillUnassigned');
-  const countPillAll = container.querySelector('#countPillAll');
-  const listsChecklist = container.querySelector('#listsChecklist');
-  const btnResetFilters = container.querySelector('#btnResetFilters');
-  const resultsTitle = container.querySelector('#resultsTitle');
-  const resultsSubtext = container.querySelector('#resultsSubtext');
-  const btnAssignMembers = container.querySelector('#btnAssignMembers');
-  const btnRefreshCards = container.querySelector('#btnRefreshCards');
-  const searchInput = container.querySelector('#searchInput');
-  const sortSelect = container.querySelector('#sortSelect');
-  const resultsCardsContainer = container.querySelector('#resultsCardsContainer');
-  const resultsNoticesArea = container.querySelector('#resultsNoticesArea');
-  const assignDialogHost = container.querySelector('#assignDialogHost');
+  const resultsNoticesArea = el('div', {
+    attrs: { id: 'resultsNoticesArea' },
+    style: 'display: flex; flex-direction: column;',
+  });
+
+  const resultsCardsContainer = el('div', {
+    class: 'results-cards-container',
+    attrs: {
+      id: 'resultsCardsContainer',
+      tabindex: '0',
+      'aria-label': 'Grouped cards list',
+    },
+  });
+
+  const main = el('main', { class: 'results-main' }, [
+    headerRegion,
+    resultsNoticesArea,
+    resultsCardsContainer,
+  ]);
+
+  const assignDialogHost = el('div', { attrs: { id: 'assignDialogHost' } });
+
+  const resultsView = el('div', { class: 'results-view' }, [
+    sidebar,
+    main,
+    assignDialogHost,
+  ]);
+
+  container.appendChild(resultsView);
 
   // Refresh Cards Handler
   let isRefreshing = false;
@@ -256,7 +274,7 @@ export function mountResultsView(container, { t, store, onAuthError }) {
     }
   }
 
-  btnRefreshCards?.addEventListener('click', () => {
+  btnRefreshCards.addEventListener('click', () => {
     refreshCards();
   });
 
@@ -325,49 +343,43 @@ export function mountResultsView(container, { t, store, onAuthError }) {
    */
   function updateNotices(currentState) {
     if (!resultsNoticesArea) return;
-    resultsNoticesArea.textContent = '';
+    clear(resultsNoticesArea);
 
     const { scanResult, recentlyAssignedIds, dismissedTruncatedNotice } = currentState;
 
     // Recently Updated Notice
     if (recentlyAssignedIds && recentlyAssignedIds.size > 0) {
-      const banner = document.createElement('div');
-      banner.className = 'dismissible-banner banner-recently-assigned';
-
-      const text = document.createElement('span');
-      text.textContent = `Showing ${recentlyAssignedIds.size} card${recentlyAssignedIds.size === 1 ? '' : 's'} you just updated.`;
-
-      const clearBtn = document.createElement('button');
-      clearBtn.type = 'button';
-      clearBtn.className = 'btn-banner-clear';
-      clearBtn.textContent = 'Clear';
-      clearBtn.addEventListener('click', () => {
-        store.setState({ recentlyAssignedIds: new Set() });
-      });
-
-      banner.appendChild(text);
-      banner.appendChild(clearBtn);
+      const banner = el('div', { class: 'dismissible-banner banner-recently-assigned' }, [
+        el('span', { text: `Showing ${recentlyAssignedIds.size} card${recentlyAssignedIds.size === 1 ? '' : 's'} you just updated.` }),
+        el('button', {
+          class: 'btn-banner-clear',
+          attrs: { type: 'button' },
+          text: 'Clear',
+          on: {
+            click: () => {
+              store.setState({ recentlyAssignedIds: new Set() });
+            },
+          },
+        }),
+      ]);
       resultsNoticesArea.appendChild(banner);
     }
 
     // Truncated Board Notice (first 1000 cards)
     if (scanResult?.truncated && !dismissedTruncatedNotice) {
-      const banner = document.createElement('div');
-      banner.className = 'dismissible-banner banner-truncated';
-
-      const text = document.createElement('span');
-      text.textContent = 'Showing the first 1000 cards on this board.';
-
-      const dismissBtn = document.createElement('button');
-      dismissBtn.type = 'button';
-      dismissBtn.className = 'btn-banner-clear';
-      dismissBtn.textContent = 'Dismiss';
-      dismissBtn.addEventListener('click', () => {
-        store.setState({ dismissedTruncatedNotice: true });
-      });
-
-      banner.appendChild(text);
-      banner.appendChild(dismissBtn);
+      const banner = el('div', { class: 'dismissible-banner banner-truncated' }, [
+        el('span', { text: 'Showing the first 1000 cards on this board.' }),
+        el('button', {
+          class: 'btn-banner-clear',
+          attrs: { type: 'button' },
+          text: 'Dismiss',
+          on: {
+            click: () => {
+              store.setState({ dismissedTruncatedNotice: true });
+            },
+          },
+        }),
+      ]);
       resultsNoticesArea.appendChild(banner);
     }
   }
@@ -402,43 +414,36 @@ export function mountResultsView(container, { t, store, onAuthError }) {
     // List checkboxes
     const listCounts = countsByList(scanResult, resultsViewMode);
     if (listsChecklist) {
-      listsChecklist.textContent = '';
+      clear(listsChecklist);
       scanResult.lists.forEach((list) => {
-        const row = document.createElement('label');
-        row.className = 'list-check-row';
-
-        const left = document.createElement('div');
-        left.className = 'list-check-left';
-
-        const checkbox = document.createElement('input');
-        checkbox.type = 'checkbox';
-        checkbox.className = 'custom-checkbox';
-        checkbox.checked = selectedListIds.has(list.id);
-        checkbox.setAttribute('aria-label', `Show ${list.name} cards`);
-
-        checkbox.addEventListener('change', () => {
-          const nextSet = new Set(store.getState().selectedListIds);
-          if (checkbox.checked) {
-            nextSet.add(list.id);
-          } else {
-            nextSet.delete(list.id);
-          }
-          store.setState({ selectedListIds: nextSet });
+        const checkbox = el('input', {
+          class: 'custom-checkbox',
+          attrs: {
+            type: 'checkbox',
+            'aria-label': `Show ${list.name} cards`,
+          },
+          on: {
+            change: (e) => {
+              const nextSet = new Set(store.getState().selectedListIds);
+              if (e.target.checked) {
+                nextSet.add(list.id);
+              } else {
+                nextSet.delete(list.id);
+              }
+              store.setState({ selectedListIds: nextSet });
+            },
+          },
         });
+        checkbox.checked = selectedListIds.has(list.id);
 
-        const nameLabel = document.createElement('span');
-        nameLabel.className = 'list-name-label';
-        nameLabel.textContent = list.name;
+        const row = el('label', { class: 'list-check-row' }, [
+          el('div', { class: 'list-check-left' }, [
+            checkbox,
+            el('span', { class: 'list-name-label', text: list.name }),
+          ]),
+          el('span', { class: 'list-count-pill', text: (listCounts[list.id] || 0).toString() }),
+        ]);
 
-        left.appendChild(checkbox);
-        left.appendChild(nameLabel);
-
-        const countPill = document.createElement('span');
-        countPill.className = 'list-count-pill';
-        countPill.textContent = (listCounts[list.id] || 0).toString();
-
-        row.appendChild(left);
-        row.appendChild(countPill);
         listsChecklist.appendChild(row);
       });
     }
@@ -455,11 +460,8 @@ export function mountResultsView(container, { t, store, onAuthError }) {
     const count = resultsViewMode === 'unassigned' ? tCounts.unassigned : tCounts.all;
 
     if (resultsTitle) {
-      resultsTitle.textContent = '';
-      const numSpan = document.createElement('span');
-      numSpan.className = 'results-title-number';
-      numSpan.textContent = count.toString();
-
+      clear(resultsTitle);
+      const numSpan = el('span', { class: 'results-title-number', text: count.toString() });
       resultsTitle.appendChild(numSpan);
 
       if (resultsViewMode === 'unassigned') {
@@ -468,10 +470,10 @@ export function mountResultsView(container, { t, store, onAuthError }) {
         );
         resultsTitle.appendChild(textNode);
 
-        const sparkSpan = document.createElement('span');
-        sparkSpan.className = 'results-title-spark';
-        sparkSpan.setAttribute('aria-hidden', 'true');
-        sparkSpan.innerHTML = icons.spark;
+        const sparkSpan = el('span', {
+          class: 'results-title-spark',
+          attrs: { 'aria-hidden': 'true' },
+        }, [createIcon('spark')]);
         resultsTitle.appendChild(sparkSpan);
       } else {
         const textNode = document.createTextNode(` Card${count === 1 ? '' : 's'}`);
@@ -514,7 +516,7 @@ export function mountResultsView(container, { t, store, onAuthError }) {
     } = currentState;
     if (!resultsCardsContainer || !scanResult) return;
 
-    resultsCardsContainer.textContent = '';
+    clear(resultsCardsContainer);
 
     let viewCards = getViewCards(scanResult, resultsViewMode);
 
@@ -530,46 +532,27 @@ export function mountResultsView(container, { t, store, onAuthError }) {
 
     // Empty state 1: No cards at all for this mode
     if (viewCards.length === 0) {
-      const box = document.createElement('div');
-      box.className = 'empty-state-box';
-
-      const tEl = document.createElement('h3');
-      tEl.className = 'empty-state-title';
-      tEl.textContent = resultsContent.copy.emptyUnassigned.title;
-
-      const subEl = document.createElement('p');
-      subEl.className = 'empty-state-subtitle';
-      subEl.textContent = resultsContent.copy.emptyUnassigned.subtitle;
-
-      box.appendChild(tEl);
-      box.appendChild(subEl);
+      const box = el('div', { class: 'empty-state-box' }, [
+        el('h3', { class: 'empty-state-title', text: resultsContent.copy.emptyUnassigned.title }),
+        el('p', { class: 'empty-state-subtitle', text: resultsContent.copy.emptyUnassigned.subtitle }),
+      ]);
       resultsCardsContainer.appendChild(box);
       return;
     }
 
     // Empty state 2: Filters match zero cards
     if (filteredCards.length === 0) {
-      const box = document.createElement('div');
-      box.className = 'empty-state-box';
-
-      const tEl = document.createElement('h3');
-      tEl.className = 'empty-state-title';
-      tEl.textContent = resultsContent.copy.emptyFilter.title;
-
-      const subEl = document.createElement('p');
-      subEl.className = 'empty-state-subtitle';
-      subEl.textContent = resultsContent.copy.emptyFilter.subtitle;
-
-      const resetBtn = document.createElement('button');
-      resetBtn.type = 'button';
-      resetBtn.className = 'btn-reset-filters';
-      resetBtn.style.maxWidth = '160px';
-      resetBtn.textContent = resultsContent.copy.emptyFilter.button;
-      resetBtn.addEventListener('click', handleResetFilters);
-
-      box.appendChild(tEl);
-      box.appendChild(subEl);
-      box.appendChild(resetBtn);
+      const box = el('div', { class: 'empty-state-box' }, [
+        el('h3', { class: 'empty-state-title', text: resultsContent.copy.emptyFilter.title }),
+        el('p', { class: 'empty-state-subtitle', text: resultsContent.copy.emptyFilter.subtitle }),
+        el('button', {
+          class: 'btn-reset-filters',
+          attrs: { type: 'button' },
+          style: 'max-width: 160px;',
+          text: resultsContent.copy.emptyFilter.button,
+          on: { click: handleResetFilters },
+        }),
+      ]);
       resultsCardsContainer.appendChild(box);
       return;
     }
@@ -579,9 +562,6 @@ export function mountResultsView(container, { t, store, onAuthError }) {
     const memberMap = getMemberMap();
 
     groups.forEach(({ list, cards }) => {
-      const groupCard = document.createElement('article');
-      groupCard.className = 'card-group';
-
       const isCollapsed = collapsedListIds.has(list.id);
 
       // Checkbox state for group
@@ -590,94 +570,86 @@ export function mountResultsView(container, { t, store, onAuthError }) {
       const someSelectedInGroup = selectedInGroup > 0 && !allSelectedInGroup;
 
       // Group Header
-      const header = document.createElement('div');
-      header.className = 'group-header';
-
-      const left = document.createElement('div');
-      left.className = 'group-header-left';
-
-      const groupCheckbox = document.createElement('input');
-      groupCheckbox.type = 'checkbox';
-      groupCheckbox.className = 'custom-checkbox';
+      const groupCheckbox = el('input', {
+        class: 'custom-checkbox',
+        attrs: {
+          type: 'checkbox',
+          'aria-label': `Select all cards in ${list.name}`,
+        },
+        on: {
+          change: (e) => {
+            const nextSet = new Set(store.getState().selectedCardIds);
+            if (e.target.checked) {
+              cards.forEach((c) => nextSet.add(c.id));
+            } else {
+              cards.forEach((c) => nextSet.delete(c.id));
+            }
+            store.setState({ selectedCardIds: nextSet });
+          },
+        },
+      });
       groupCheckbox.checked = allSelectedInGroup;
       groupCheckbox.indeterminate = someSelectedInGroup;
-      groupCheckbox.setAttribute('aria-label', `Select all cards in ${list.name}`);
 
-      groupCheckbox.addEventListener('change', () => {
-        const nextSet = new Set(store.getState().selectedCardIds);
-        if (groupCheckbox.checked) {
-          cards.forEach((c) => nextSet.add(c.id));
-        } else {
-          cards.forEach((c) => nextSet.delete(c.id));
-        }
-        store.setState({ selectedCardIds: nextSet });
-      });
+      const title = el('h2', { class: 'group-title', text: list.name });
+      const countPill = el('span', { class: 'group-count-pill', text: cards.length.toString() });
 
-      const title = document.createElement('h2');
-      title.className = 'group-title';
-      title.textContent = list.name;
+      const toggleBtn = el('button', {
+        class: 'btn-toggle-group',
+        attrs: {
+          type: 'button',
+          'aria-label': `Toggle ${list.name} group`,
+          'aria-expanded': (!isCollapsed).toString(),
+        },
+        on: {
+          click: () => {
+            const nextCollapsed = new Set(store.getState().collapsedListIds);
+            if (isCollapsed) {
+              nextCollapsed.delete(list.id);
+            } else {
+              nextCollapsed.add(list.id);
+            }
+            store.setState({ collapsedListIds: nextCollapsed });
+          },
+        },
+      }, [createIcon(isCollapsed ? 'chevronDown' : 'chevronUp')]);
 
-      const countPill = document.createElement('span');
-      countPill.className = 'group-count-pill';
-      countPill.textContent = cards.length.toString();
+      const header = el('div', { class: 'group-header' }, [
+        el('div', { class: 'group-header-left' }, [groupCheckbox, title, countPill]),
+        toggleBtn,
+      ]);
 
-      left.appendChild(groupCheckbox);
-      left.appendChild(title);
-      left.appendChild(countPill);
-
-      const toggleBtn = document.createElement('button');
-      toggleBtn.type = 'button';
-      toggleBtn.className = 'btn-toggle-group';
-      toggleBtn.setAttribute('aria-label', `Toggle ${list.name} group`);
-      toggleBtn.setAttribute('aria-expanded', (!isCollapsed).toString());
-      toggleBtn.innerHTML = isCollapsed ? icons.chevronDown : icons.chevronUp;
-
-      toggleBtn.addEventListener('click', () => {
-        const nextCollapsed = new Set(store.getState().collapsedListIds);
-        if (isCollapsed) {
-          nextCollapsed.delete(list.id);
-        } else {
-          nextCollapsed.add(list.id);
-        }
-        store.setState({ collapsedListIds: nextCollapsed });
-      });
-
-      header.appendChild(left);
-      header.appendChild(toggleBtn);
-      groupCard.appendChild(header);
+      const groupCard = el('article', { class: 'card-group' }, [header]);
 
       // Group Cards (when not collapsed)
       if (!isCollapsed) {
-        const cardsList = document.createElement('div');
-        cardsList.className = 'group-cards-list';
+        const cardsList = el('div', { class: 'group-cards-list' });
 
         cards.forEach((card) => {
-          const row = document.createElement('div');
-          row.className = 'card-row';
-
-          const cardCheckbox = document.createElement('input');
-          cardCheckbox.type = 'checkbox';
-          cardCheckbox.className = 'custom-checkbox';
-          cardCheckbox.checked = selectedCardIds.has(card.id);
-          cardCheckbox.setAttribute('aria-label', `Select card ${card.name}`);
-
-          cardCheckbox.addEventListener('change', () => {
-            const nextSet = new Set(store.getState().selectedCardIds);
-            if (cardCheckbox.checked) {
-              nextSet.add(card.id);
-            } else {
-              nextSet.delete(card.id);
-            }
-            store.setState({ selectedCardIds: nextSet });
+          const cardCheckbox = el('input', {
+            class: 'custom-checkbox',
+            attrs: {
+              type: 'checkbox',
+              'aria-label': `Select card ${card.name}`,
+            },
+            on: {
+              change: (e) => {
+                const nextSet = new Set(store.getState().selectedCardIds);
+                if (e.target.checked) {
+                  nextSet.add(card.id);
+                } else {
+                  nextSet.delete(card.id);
+                }
+                store.setState({ selectedCardIds: nextSet });
+              },
+            },
           });
+          cardCheckbox.checked = selectedCardIds.has(card.id);
 
-          const nameSpan = document.createElement('span');
-          nameSpan.className = 'card-title';
-          nameSpan.textContent = card.name;
+          const nameSpan = el('span', { class: 'card-title', text: card.name });
 
           // Assigned members initials badges (between card name and label chips)
-          const membersBadgeWrapper = document.createElement('div');
-          membersBadgeWrapper.className = 'card-members-badges';
+          const membersBadgeWrapper = el('div', { class: 'card-members-badges' });
 
           if (Array.isArray(card.idMembers) && card.idMembers.length > 0) {
             const assignedMembers = card.idMembers
@@ -686,68 +658,67 @@ export function mountResultsView(container, { t, store, onAuthError }) {
 
             const displayMembers = assignedMembers.slice(0, 2);
             displayMembers.forEach((m) => {
-              const badge = document.createElement('span');
-              badge.className = 'member-initials-badge';
               const color = getAvatarColor(m.id);
-              badge.style.backgroundColor = color.bg;
-              badge.style.color = color.text;
-              badge.textContent = m.initials;
-              badge.setAttribute('title', m.fullName);
+              const badge = el('span', {
+                class: 'member-initials-badge',
+                attrs: { title: m.fullName },
+                style: `background-color: ${color.bg}; color: ${color.text};`,
+                text: m.initials,
+              });
               membersBadgeWrapper.appendChild(badge);
             });
 
             if (assignedMembers.length > 2) {
-              const moreBadge = document.createElement('span');
-              moreBadge.className = 'member-badge-more';
-              moreBadge.textContent = `+${assignedMembers.length - 2}`;
+              const moreBadge = el('span', {
+                class: 'member-badge-more',
+                text: `+${assignedMembers.length - 2}`,
+              });
               membersBadgeWrapper.appendChild(moreBadge);
             }
           }
 
-          const labelsWrapper = document.createElement('div');
-          labelsWrapper.className = 'card-labels';
+          const labelsWrapper = el('div', { class: 'card-labels' });
 
           if (Array.isArray(card.labels) && card.labels.length > 0) {
             const firstLabel = card.labels[0];
-            const chip = document.createElement('span');
             const colorClass =
               resultsContent.labelColors[firstLabel.color] || 'chip-gray';
-            chip.className = `label-chip ${colorClass}`;
 
-            const tagIcon = document.createElement('span');
-            tagIcon.className = 'label-chip-icon';
-            tagIcon.setAttribute('aria-hidden', 'true');
-            tagIcon.innerHTML = icons.tag;
-
-            const labelText = document.createTextNode(` ${firstLabel.name}`);
-            chip.appendChild(tagIcon);
-            chip.appendChild(labelText);
+            const chip = el('span', { class: `label-chip ${colorClass}` }, [
+              el('span', { class: 'label-chip-icon', attrs: { 'aria-hidden': 'true' } }, [createIcon('tag')]),
+              document.createTextNode(` ${firstLabel.name}`),
+            ]);
             labelsWrapper.appendChild(chip);
 
             if (card.labels.length > 1) {
-              const moreChip = document.createElement('span');
-              moreChip.className = 'chip-more';
-              moreChip.textContent = `+${card.labels.length - 1}`;
+              const moreChip = el('span', {
+                class: 'chip-more',
+                text: `+${card.labels.length - 1}`,
+              });
               labelsWrapper.appendChild(moreChip);
             }
           }
 
-          const openBtn = document.createElement('button');
-          openBtn.type = 'button';
-          openBtn.className = 'btn-open-card';
-          openBtn.setAttribute('aria-label', `Open card ${card.name}`);
-          openBtn.innerHTML = icons.externalLink;
-          openBtn.addEventListener('click', () => {
-            dataSource.openCard(t, card.id);
-          });
+          const openBtn = el('button', {
+            class: 'btn-open-card',
+            attrs: {
+              type: 'button',
+              'aria-label': `Open card ${card.name}`,
+            },
+            on: {
+              click: () => {
+                dataSource.openCard(t, card.id);
+              },
+            },
+          }, [createIcon('externalLink')]);
 
-          row.appendChild(cardCheckbox);
-          row.appendChild(nameSpan);
+          const rowChildren = [cardCheckbox, nameSpan];
           if (card.idMembers?.length > 0) {
-            row.appendChild(membersBadgeWrapper);
+            rowChildren.push(membersBadgeWrapper);
           }
-          row.appendChild(labelsWrapper);
-          row.appendChild(openBtn);
+          rowChildren.push(labelsWrapper, openBtn);
+
+          const row = el('div', { class: 'card-row' }, rowChildren);
           cardsList.appendChild(row);
         });
 
@@ -775,29 +746,29 @@ export function mountResultsView(container, { t, store, onAuthError }) {
   }
 
   // Event Listeners
-  filterRadioUnassigned?.addEventListener('click', () => {
+  filterRadioUnassigned.addEventListener('click', () => {
     store.setState({ resultsViewMode: 'unassigned', recentlyAssignedIds: new Set() });
   });
 
-  filterRadioAll?.addEventListener('click', () => {
+  filterRadioAll.addEventListener('click', () => {
     store.setState({ resultsViewMode: 'all', recentlyAssignedIds: new Set() });
   });
 
-  btnResetFilters?.addEventListener('click', handleResetFilters);
+  btnResetFilters.addEventListener('click', handleResetFilters);
 
   // Search input debounced handler (does NOT re-render input to maintain caret & focus)
-  searchInput?.addEventListener('input', (e) => {
+  searchInput.addEventListener('input', (e) => {
     clearTimeout(searchDebounceTimer);
     searchDebounceTimer = setTimeout(() => {
       store.setState({ searchQuery: e.target.value });
     }, 150);
   });
 
-  sortSelect?.addEventListener('change', (e) => {
+  sortSelect.addEventListener('change', (e) => {
     store.setState({ sortOrder: e.target.value });
   });
 
-  btnAssignMembers?.addEventListener('click', () => {
+  btnAssignMembers.addEventListener('click', () => {
     if (store.getState().selectedCardIds.size > 0) {
       assignDialog.open();
     }
