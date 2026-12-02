@@ -3,6 +3,7 @@ import { relative, resolve } from 'node:path';
 
 const ROOT_DIR = resolve('.');
 const SRC_DIR = resolve(ROOT_DIR, 'src');
+const PUBLIC_DIR = resolve(ROOT_DIR, 'public');
 
 /**
  * Recursively collect all files matching extensions
@@ -33,7 +34,10 @@ function getFiles(dir, extensions) {
   return results;
 }
 
-const jsFiles = getFiles(SRC_DIR, ['.js', '.mjs', '.ts']);
+const jsFiles = [
+  ...getFiles(SRC_DIR, ['.js', '.mjs', '.ts']),
+  ...getFiles(PUBLIC_DIR, ['.js', '.mjs', '.ts']),
+];
 const htmlFiles = getFiles(ROOT_DIR, ['.html']);
 const allFilesToCheck = [...new Set([...jsFiles, ...htmlFiles])];
 

@@ -103,11 +103,13 @@ export function mountLandingView(container, { t, store, onStartScan }) {
    * to preserve the user gesture and prevent browser popup blocking.
    */
   const handleScanClick = () => {
+    const stubsEnabled = import.meta.env.VITE_ENABLE_STUBS === 'true';
     const isStub =
-      !t ||
-      (typeof window !== 'undefined' &&
-        window.location &&
-        window.location.search.includes('stub='));
+      stubsEnabled &&
+      (!t ||
+        (typeof window !== 'undefined' &&
+          window.location &&
+          window.location.search.includes('stub=')));
 
     if (!isStub && (!appConfig.appKey || appConfig.appKey === 'your_key_here')) {
       showInlineMessage(
