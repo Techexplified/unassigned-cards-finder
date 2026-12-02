@@ -4,11 +4,17 @@ import { appConfig } from './config/appConfig.js';
 
 // Initialize Power-Up connector with board-buttons capability
 if (typeof window !== 'undefined' && typeof window.TrelloPowerUp !== 'undefined') {
+  const boardButtonIconUrl = new URL('./logo.png', window.location.href).href;
+
   window.TrelloPowerUp.initialize(
     {
       'board-buttons': function (t) {
         return [
           {
+            icon: {
+              dark: boardButtonIconUrl,
+              light: boardButtonIconUrl,
+            },
             text: 'Unassigned Finder',
             callback: function (t) {
               return t.modal({

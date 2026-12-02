@@ -150,3 +150,32 @@ export function clear(parent) {
   }
 }
 
+/**
+ * Creates the decorative bottom wave SVG container safely without innerHTML.
+ *
+ * @returns {HTMLDivElement}
+ */
+export function createBottomWave() {
+  const waveContainer = document.createElement('div');
+  waveContainer.className = 'wave-container';
+  waveContainer.setAttribute('aria-hidden', 'true');
+
+  const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+  svg.setAttribute('class', 'bottom-wave');
+  svg.setAttribute('viewBox', '0 0 1440 120');
+  svg.setAttribute('preserveAspectRatio', 'none');
+  svg.setAttribute('focusable', 'false');
+
+  const path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+  path.setAttribute('fill', '#EDE5FA');
+  path.setAttribute('fill-opacity', '0.7');
+  path.setAttribute(
+    'd',
+    'M0,64L60,69.3C120,75,240,85,360,74.7C480,64,600,32,720,26.7C840,21,960,43,1080,53.3C1200,64,1320,64,1380,64L1440,64L1440,120L1380,120C1320,120,1200,120,1080,120C960,120,840,120,720,120C600,120,480,120,360,120C240,120,120,120,60,120L0,120Z'
+  );
+
+  svg.appendChild(path);
+  waveContainer.appendChild(svg);
+  return waveContainer;
+}
+
